@@ -1,0 +1,360 @@
+export type TabName =
+  | 'home'
+  | 'circles'
+  | 'circle'
+  | 'create'
+  | 'wallet'
+  | 'fund'
+  | 'transfer'
+  | 'withdraw'
+  | 'bank'
+  | 'transactions'
+  | 'celo'
+  | 'lending'
+  | 'request-loan'
+  | 'offer-lend'
+  | 'score'
+  | 'profile'
+  | 'verification'
+  | 'upgrade'
+  | 'change-pin'
+  | 'settings'
+  | 'notifications'
+  | 'review'
+  | 'pin'
+  | 'receipt';
+
+export interface User {
+  id: string;
+  phone?: string | null;
+  username: string;
+  displayName: string;
+  email?: string | null;
+  ajoScore: number;
+  kycTier: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface WalletBalance {
+  available: number;
+  pending: number;
+  escrow: number;
+  balance: number;
+  currency: string;
+}
+
+export interface Transaction {
+  id: string;
+  type: string;
+  amount: number;
+  status: string;
+  reference: string;
+  metadata?: Record<string, any> | null;
+  createdAt: string;
+}
+
+export interface CommunitySummary {
+  id: string;
+  ownerId: string;
+  name: string;
+  contributionAmount: number;
+  frequency: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY';
+  memberLimit: number;
+  payoutOrder: 'RANDOM' | 'ADMIN_ASSIGNED';
+  visibility: 'PUBLIC' | 'PRIVATE';
+  graceDays: number;
+  currentCycle: number;
+  status: 'FILLING' | 'ACTIVE' | 'COMPLETED' | 'SUSPENDED';
+  startedAt: string | null;
+  drawnAt: string | null;
+  memberCount?: number;
+  contributedCount?: number;
+  iContributed?: boolean;
+  myPosition?: number | null;
+  collectionDate?: string | null;
+  daysLeft?: number | null;
+  isMember?: boolean;
+  isOwner?: boolean;
+  createdAt: string;
+}
+
+export interface CommunityMemberInfo {
+  userId: string;
+  position: number | null;
+  status: string;
+  joinedAt: string;
+  username: string;
+  displayName: string;
+  ajoScore: number;
+}
+
+export interface CommunityDetail extends CommunitySummary {
+  members: CommunityMemberInfo[];
+}
+
+export interface FormerMemberItem {
+  id: string;
+  userId: string;
+  username: string;
+  finalScore: number;
+  removedAt: string;
+}
+
+export interface CircleProgress {
+  cycle: number;
+  totalCycles: number;
+  finished: boolean;
+  drawn: boolean;
+  memberCount: number;
+  contributedCount: number;
+  collected: number;
+  target: number;
+  iContributed: boolean;
+}
+
+export interface MyPosition {
+  drawn: boolean;
+  position?: number;
+  collectionDate?: string;
+  daysLeft?: number;
+}
+
+export interface CircleMessage {
+  id: string;
+  communityId: string;
+  userId: string;
+  content: string;
+  createdAt: string;
+  user?: { username: string; displayName: string };
+}
+
+export interface ContributionItem {
+  id: string;
+  userId?: string;
+  amount: number;
+  cycle: number;
+  createdAt: string;
+  user?: { username: string; displayName: string };
+}
+
+export interface BankAccount {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+}
+
+export interface KycInfo {
+  tier: number;
+  limits: { single: number; daily: number; maxBalance: number | null };
+  usedToday: { withdrawal: number; transfer: number };
+  remainingToday: { withdrawal: number; transfer: number };
+  nextTier: number | null;
+  testMode?: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface ScoreEventItem {
+  id: string;
+  event: string;
+  delta: number;
+  scoreAfter: number;
+  createdAt: string;
+}
+
+export interface LendingStatus {
+  enabled: boolean;
+  minScore: number;
+  minAmount: number;
+  maxAmount: number;
+  maxTermDays: number;
+  maxInterestPct: number;
+  listingLifeDays: number;
+  maxOpenOffers: number;
+}
+
+export interface LoanListingItem {
+  id: string;
+  creatorId: string;
+  creatorUsername: string;
+  creatorDisplayName: string;
+  creatorScore: number;
+  direction: 'OFFER' | 'REQUEST';
+  amount: number;
+  interestRate: number;
+  termDays: number;
+  note?: string | null;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+  isMine: boolean;
+  bids: {
+    id: string;
+    bidderId: string;
+    bidderUsername: string;
+    bidderDisplayName: string;
+    bidderScore: number;
+    message?: string | null;
+    status: string;
+    createdAt: string;
+  }[];
+}
+
+export interface LendLoanItem {
+  id: string;
+  borrowerId: string;
+  lenderId: string;
+  borrowerUsername: string;
+  lenderUsername: string;
+  principal: number;
+  interestRate: number;
+  totalRepayment: number;
+  dueAt: string;
+  repaidAt?: string | null;
+  status: string;
+  role: 'BORROWER' | 'LENDER';
+}
+
+export interface CeloStatus {
+  enabled: boolean;
+  chainId: number;
+  network: string;
+  explorerUrl?: string;
+  cngnAddress: string;
+  depositConfigured?: boolean;
+  withdrawConfigured?: boolean;
+  minWithdraw: number;
+  maxWithdraw: number;
+}
+
+export interface CeloTransferItem {
+  id: string;
+  direction: 'DEPOSIT' | 'WITHDRAWAL' | string;
+  txHash: string;
+  toAddress: string;
+  amountNgn: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface TextileRateInfo {
+  pair: 'USDT_NGN';
+  chainId: number;
+  network: string;
+  ngnPerUsdt: number;
+  bid: number | null;
+  ask: number | null;
+  availableUsdtLiquidity: number | null;
+  source: 'textile_fx' | 'fallback';
+  swapUrl: string;
+  updatedAt: string;
+}
+
+export interface TextileQuoteResult {
+  status: 'preview' | 'indicative';
+  source: 'textile_fx' | 'fallback';
+  chainId: number;
+  direction: 'USDT_TO_CNGN' | 'CNGN_TO_USDT';
+  sellSymbol: string;
+  buySymbol: string;
+  sellAmount: number;
+  buyAmount: number;
+  feeAmount: number;
+  ngnPerUsdt: number;
+  availableSellLiquidity: number | null;
+  reactorAddress: string;
+  swapUrl: string;
+  quotedAt: string;
+}
+
+export interface AgentRunItem {
+  id: string;
+  kind: 'FX_QUOTE' | 'CIRCLE_CHECK' | 'CYCLE_SETTLEMENT' | 'CNGN_PAYOUT';
+  title: string;
+  summary: string;
+  ngnPerUsdt?: number;
+  amountNgn?: number;
+  txHash?: string;
+  tagged?: boolean;
+  createdAt: string;
+}
+
+export interface CeloAgentStatus {
+  agentName: string;
+  network: string;
+  chainId: number;
+  erc8004: {
+    identityRegistry: string;
+    reputationRegistry: string;
+    agentId: string | null;
+    verifiedOnChain: boolean;
+    agentWallet: string | null;
+    scanUrl: string | null;
+    registrationUrl: string;
+    agentCardUrl: string;
+  };
+  attribution: {
+    standard: string;
+    sdk: string;
+    configured: boolean;
+  };
+  textileFx: {
+    rate: TextileRateInfo;
+    contracts: {
+      chainId: number;
+      limitOrderReactor: string;
+      feeController: string;
+      permit2: string;
+    };
+  };
+  recentRuns: AgentRunItem[];
+  recentOnChainTransfers: {
+    id: string;
+    direction: string;
+    txHash: string;
+    amountNgn: number;
+    status: string;
+    createdAt: string;
+  }[];
+}
+
+export interface ReviewData {
+  screenTitle?: string;
+  summaryVerb?: string;
+  summaryTarget?: string;
+  title: string;
+  subtitle: string;
+  amount: number;
+  rows: { label: string; value: string }[];
+  back: TabName;
+  pinLabel: string;
+  exec: (pin: string) => Promise<ReceiptData>;
+}
+
+export interface PinFlow {
+  title: string;
+  summaryVerb?: string;
+  summaryTarget?: string;
+  amount?: number;
+  label: string;
+  back: TabName;
+  exec: (pin: string) => Promise<ReceiptData>;
+}
+
+export interface ReceiptData {
+  title: string;
+  amount: number;
+  reference: string;
+  status: string;
+  date?: string;
+  fee?: string;
+  details: { label: string; value: string }[];
+  back: TabName;
+}

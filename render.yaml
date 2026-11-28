@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: ajo-comfi
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LENDING_ENABLED
+        value: "false"
+      - key: CELO_ENABLED
+        value: "true"
+      - key: CELO_CHAIN_ID
+        value: "42220"
+      - key: CELO_RPC_URL
+        value: https://forno.celo.org
+      - key: CELO_CNGN_ADDRESS
+        value: 0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f

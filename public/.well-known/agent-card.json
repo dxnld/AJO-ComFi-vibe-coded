@@ -1,0 +1,21 @@
+{
+  "name": "AJO ComFi Settlement & FX Agent",
+  "description": "Coordinates Nigerian Ajo/ROSCA rotating savings circles, quotes live USDT <-> cNGN on Textile FX (Celo Mainnet), and dispatches ERC-8021 tagged cNGN payouts.",
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "skills": [
+    {
+      "id": "textile-fx-cngn-quote",
+      "name": "Textile FX USDT/cNGN Quote",
+      "description": "Fetches live Celo Mainnet (42220) RFQ preview quotes for USDT <-> cNGN via Textile FX."
+    },
+    {
+      "id": "ajo-cycle-cngn-settlement",
+      "name": "Ajo Cycle cNGN Payout Settlement",
+      "description": "Settles Ajo circle payouts on Celo Mainnet in cNGN with ERC-8021 transaction attribution."
+    }
+  ]
+}

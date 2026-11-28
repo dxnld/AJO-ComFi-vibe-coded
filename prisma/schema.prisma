@@ -1,0 +1,341 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_KYC
+}
+
+enum KycTier {
+  TIER0
+  TIER1
+  TIER2
+}
+
+enum CommunityStatus {
+  FILLING
+  ACTIVE
+  COMPLETED
+  SUSPENDED
+}
+
+enum CommunityVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum Frequency {
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum PayoutOrder {
+  RANDOM
+  ADMIN_ASSIGNED
+}
+
+enum MemberStatus {
+  ACTIVE
+  AT_RISK
+  REMOVED
+  COMPLETED
+}
+
+enum TxType {
+  DEPOSIT
+  WITHDRAWAL
+  CONTRIBUTION
+  PAYOUT
+  TRANSFER_IN
+  TRANSFER_OUT
+  LOAN_DISBURSEMENT
+  LOAN_REPAYMENT
+  FEE
+}
+
+enum TxStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+enum LoanStatus {
+  LISTED
+  ACTIVE
+  REPAID
+  DEFAULTED
+  CANCELLED
+}
+
+model User {
+  id             String     @id @default(uuid())
+  phone          String?    @unique
+  username       String     @unique
+  displayName    String
+  email          String?    @unique
+  pinHash        String
+  pinFails       Int        @default(0)
+  pinLockedUntil DateTime?
+  ajoScore       Int        @default(500)
+  kycTier        KycTier    @default(TIER0)
+  status         UserStatus @default(ACTIVE)
+  createdAt      DateTime   @default(now())
+
+  wallet         Wallet?
+  memberships    CommunityMember[]
+  scoreEvents    ScoreEvent[]
+  transactions   Transaction[]
+  loanBorrower   Loan[] @relation("borrower")
+  loanLender     Loan[] @relation("lender")
+  messages       Message[]
+  contributions  Contribution[]
+}
+
+model Wallet {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  available      Decimal  @default(0) @db.Decimal(18,2)
+  pending        Decimal  @default(0) @db.Decimal(18,2)
+  escrow         Decimal  @default(0) @db.Decimal(18,2)
+  user           User     @relation(fields: [userId], references: [id])
+  updatedAt      DateTime @updatedAt
+}
+
+model Transaction {
+  id             String   @id @default(uuid())
+  userId         String
+  type           TxType
+  amount         Decimal  @db.Decimal(18,2)
+  status         TxStatus
+  reference      String   @unique
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id])
+}
+
+model Community {
+  startedAt DateTime?
+  drawnAt   DateTime?
+  id                 String              @id @default(uuid())
+  ownerId             String
+  name                String
+  contributionAmount  Decimal             @db.Decimal(18,2)
+  frequency           Frequency
+  memberLimit         Int
+  payoutOrder         PayoutOrder
+  visibility          CommunityVisibility
+  graceDays           Int
+  currentCycle        Int                 @default(1)
+  status              CommunityStatus
+  createdAt           DateTime            @default(now())
+
+  members             CommunityMember[]
+  messages            Message[]
+  contributions       Contribution[]
+}
+
+model CommunityMember {
+  id            String       @id @default(uuid())
+  communityId  String
+  userId       String
+  position     Int
+  status       MemberStatus @default(ACTIVE)
+  joinedAt     DateTime     @default(now())
+
+  community    Community    @relation(fields: [communityId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@unique([communityId, userId])
+  @@unique([communityId, position])
+}
+
+model ScoreEvent {
+  id          String   @id @default(uuid())
+  userId      String
+  event       String
+  delta       Int
+  scoreAfter  Int
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+model Loan {
+  id             String   @id @default(uuid())
+  borrowerId     String
+  lenderId       String
+  principal      Decimal  @db.Decimal(18,2)
+  interestRate   Decimal  @db.Decimal(8,4)
+  totalRepayment Decimal  @db.Decimal(18,2)
+  dueAt          DateTime
+  status         LoanStatus
+  createdAt      DateTime @default(now())
+
+  borrower       User     @relation("borrower", fields: [borrowerId], references: [id])
+  lender         User     @relation("lender", fields: [lenderId], references: [id])
+}
+
+model Message {
+  id           String    @id @default(uuid())
+  communityId  String
+  userId       String
+  content      String
+  createdAt    DateTime  @default(now())
+
+  community    Community @relation(fields: [communityId], references: [id])
+  user         User      @relation(fields: [userId], references: [id])
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Contribution {
+  id          String   @id @default(uuid())
+  communityId String
+  userId      String
+  amount      Decimal  @db.Decimal(18,2)
+  cycle       Int
+  createdAt   DateTime @default(now())
+
+  community   Community @relation(fields: [communityId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@unique([communityId, userId, cycle])
+}
+
+model BankAccount {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  bankName      String
+  accountNumber String
+  accountName   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model FormerMember {
+  id          String   @id @default(uuid())
+  communityId String
+  userId      String
+  reason      String?
+  removedAt   DateTime @default(now())
+}
+
+enum LendDirection {
+  OFFER
+  REQUEST
+}
+
+enum LendListingStatus {
+  OPEN
+  FILLED
+  EXPIRED
+  CANCELLED
+}
+
+enum LendBidStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum LendLoanStatus {
+  ACTIVE
+  REPAID
+  LATE
+  DEFAULTED
+}
+
+model LoanListing {
+  id           String            @id @default(uuid())
+  creatorId    String
+  direction    LendDirection
+  amount       Decimal           @db.Decimal(18,2)
+  interestRate Decimal           @db.Decimal(8,4)
+  termDays     Int
+  note         String?
+  status       LendListingStatus @default(OPEN)
+  expiresAt    DateTime
+  createdAt    DateTime          @default(now())
+  bids         LoanBid[]
+}
+
+model LoanBid {
+  id        String        @id @default(uuid())
+  listingId String
+  bidderId  String
+  message   String?
+  status    LendBidStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+
+  listing   LoanListing   @relation(fields: [listingId], references: [id])
+}
+
+model LendLoan {
+  id             String         @id @default(uuid())
+  listingId      String?
+  borrowerId     String
+  lenderId       String
+  principal      Decimal        @db.Decimal(18,2)
+  interestRate   Decimal        @db.Decimal(8,4)
+  totalRepayment Decimal        @db.Decimal(18,2)
+  dueAt          DateTime
+  repaidAt       DateTime?
+  status         LendLoanStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now())
+}
+
+model CeloAddress {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  index     Int      @unique
+  address   String   @unique
+  createdAt DateTime @default(now())
+}
+
+model CeloTransfer {
+  id          String   @id @default(uuid())
+  userId      String
+  direction   String
+  txHash      String
+  logIndex    Int      @default(0)
+  toAddress   String
+  amountNgn   Decimal  @db.Decimal(18,2)
+  status      String
+  createdAt   DateTime @default(now())
+
+  @@unique([txHash, logIndex])
+}
+
+model CeloCursor {
+  id        String   @id
+  lastBlock Int
+  updatedAt DateTime @updatedAt
+}

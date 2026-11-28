@@ -1,0 +1,215 @@
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { Frequency, PayoutOrder, CommunityVisibility } from '@prisma/client';
+
+@Injectable()
+export class CommunityService {
+  constructor(private prisma: PrismaService) {}
+
+  async create(
+    ownerId: string,
+    data: {
+      name: string;
+      contributionAmount: number;
+      frequency: Frequency;
+      memberLimit: number;
+      payoutOrder: PayoutOrder;
+      visibility: CommunityVisibility;
+      graceDays: number;
+    },
+  ) {
+    if (data.graceDays < 1 || data.graceDays > 7) {
+      throw new BadRequestException('Grace period must be 1-7 days');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const community = await tx.community.create({
+        data: {
+          ...data,
+          ownerId,
+          status: 'FILLING',
+          currentCycle: 1,
+        },
+      });
+      await tx.communityMember.create({
+        data: {
+          communityId: community.id,
+          userId: ownerId,
+          position: 1,
+          status: 'ACTIVE',
+        },
+      });
+      return community;
+    });
+  }
+
+  async join(userId: string, communityId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const c = await tx.community.findUnique({
+        where: { id: communityId },
+        include: { members: true },
+      });
+
+      if (!c || c.status !== 'FILLING') {
+        throw new BadRequestException('Community is not accepting members');
+      }
+
+      if (c.members.length >= c.memberLimit) {
+        throw new BadRequestException('Community is full');
+      }
+
+      if (c.members.some((m) => m.userId === userId)) {
+        throw new BadRequestException('Already a member');
+      }
+
+      await tx.communityMember.create({
+        data: {
+          communityId,
+          userId,
+          position: c.members.length + 1,
+          status: 'ACTIVE',
+        },
+      });
+
+      const count = c.members.length + 1;
+
+      if (count >= c.memberLimit) {
+        await tx.community.update({
+          where: { id: communityId },
+          data: { status: 'ACTIVE' },
+        });
+      }
+
+      return {
+        joined: true,
+        members: count,
+      };
+    });
+  }
+
+  async findAll(q?: string) {
+    const communities = await this.prisma.community.findMany({
+      where: {
+        visibility: 'PUBLIC',
+        ...(q ? { name: { contains: q.trim(), mode: 'insensitive' } } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      include: { members: true },
+    });
+    return communities.map((c: any) => ({
+      ...c,
+      contributionAmount: Number(c.contributionAmount),
+      memberCount: Array.isArray(c.members) ? c.members.length : 0,
+      members: undefined,
+    }));
+  }
+
+  async findMine(userId: string) {
+    const memberships = await this.prisma.communityMember.findMany({
+      where: { userId },
+      select: { communityId: true, position: true, status: true },
+    });
+    const memberMap = new Map<string, any>(
+      memberships.map((m) => [m.communityId, m]),
+    );
+    const memberIds = Array.from(memberMap.keys());
+    const all = await this.prisma.community.findMany({
+      where: {
+        OR: [{ ownerId: userId }, { id: { in: memberIds } }],
+      },
+      orderBy: { createdAt: 'desc' },
+      include: { members: true },
+    });
+
+    return Promise.all(
+      all.map(async (c: any) => {
+        const membersList: any[] = Array.isArray(c.members) ? c.members : [];
+        const activeCount = membersList.filter((m) => m.status === 'ACTIVE').length;
+        const cycle = Math.min(c.currentCycle, activeCount || 1);
+        const contribs = await this.prisma.contribution.findMany({
+          where: { communityId: c.id, cycle },
+          select: { userId: true },
+        });
+        const mine = memberMap.get(c.id);
+        let collectionDate: Date | null = null;
+        let daysLeft: number | null = null;
+        if (c.drawnAt && c.startedAt && mine?.position) {
+          const d = new Date(c.startedAt);
+          if (c.frequency === 'MONTHLY') d.setMonth(d.getMonth() + mine.position);
+          else d.setDate(d.getDate() + mine.position * (c.frequency === 'BIWEEKLY' ? 14 : 7));
+          collectionDate = d;
+          daysLeft = Math.max(0, Math.ceil((d.getTime() - Date.now()) / 86400000));
+        }
+
+        return {
+          ...c,
+          contributionAmount: Number(c.contributionAmount),
+          memberCount: membersList.length,
+          contributedCount: contribs.length,
+          iContributed: contribs.some((x) => x.userId === userId),
+          myPosition: c.drawnAt ? (mine?.position ?? null) : null,
+          collectionDate,
+          daysLeft,
+          isMember: memberMap.has(c.id),
+          isOwner: c.ownerId === userId,
+          members: undefined,
+        };
+      }),
+    );
+  }
+
+  async formerMembers(communityId: string, userId: string) {
+    const c = await this.prisma.community.findUnique({ where: { id: communityId } });
+    if (!c) throw new NotFoundException('Community not found');
+    const me = await this.prisma.communityMember.findUnique({
+      where: { communityId_userId: { communityId, userId } },
+    });
+    if (!me && c.ownerId !== userId) {
+      throw new ForbiddenException('Only members can view former members');
+    }
+    return this.prisma.formerMember.findMany({
+      where: { communityId },
+      orderBy: { removedAt: 'desc' },
+    });
+  }
+
+  async findOne(communityId: string, userId: string) {
+    const c: any = await this.prisma.community.findUnique({
+      where: { id: communityId },
+      include: { members: true },
+    });
+    if (!c) throw new NotFoundException('Community not found');
+    const membersList: any[] = Array.isArray(c.members) ? c.members : [];
+    const isMember = membersList.some((m) => m.userId === userId);
+    if (c.visibility === 'PRIVATE' && !isMember && c.ownerId !== userId) {
+      throw new ForbiddenException('Private circle');
+    }
+    const userIds = membersList.map((m) => m.userId);
+    const users = userIds.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, username: true, displayName: true, ajoScore: true },
+        })
+      : [];
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    return {
+      ...c,
+      contributionAmount: Number(c.contributionAmount),
+      memberCount: membersList.length,
+      isMember,
+      isOwner: c.ownerId === userId,
+      members: membersList
+        .slice()
+        .sort((a, b) => a.position - b.position)
+        .map((m) => ({
+          userId: m.userId,
+          position: c.drawnAt ? m.position : null,
+          status: m.status,
+          joinedAt: m.joinedAt,
+          username: userMap.get(m.userId)?.username || 'member',
+          displayName: userMap.get(m.userId)?.displayName || 'Member',
+          ajoScore: userMap.get(m.userId)?.ajoScore ?? 500,
+        })),
+    };
+  }
+}

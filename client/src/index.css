@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --c-bg: #f4f7dc;
+  --c-surface: #fbfcf2;
+  --c-surface-2: #eff3d6;
+  --c-border: rgba(20, 48, 30, 0.11);
+  --c-text: #0f2217;
+  --c-muted: #52695b;
+  --c-accent: #1a7346;
+  --c-accent-hover: #145e39;
+  --c-lilac: #5b46d9;
+  --c-lilac-btn-bg: #1a7346;
+  --c-lilac-btn-ink: #ffffff;
+  --c-nav-bar: #1a7346;
+  --c-wallet-from: #135736;
+  --c-wallet-to: #0e452a;
+}
+
+.dark {
+  --c-bg: #070d09;
+  --c-surface: #0f1913;
+  --c-surface-2: #142119;
+  --c-border: rgba(255, 255, 255, 0.08);
+  --c-text: #f3f7f4;
+  --c-muted: #8ea396;
+  --c-accent: #1f7a4c;
+  --c-accent-hover: #196740;
+  --c-lilac: #c0b0ff;
+  --c-lilac-btn-bg: #c0b0ff;
+  --c-lilac-btn-ink: #0a120d;
+  --c-nav-bar: #c0b0ff;
+  --c-wallet-from: #115734;
+  --c-wallet-to: #0c4227;
+}
+
+html,
+body {
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border);
+}
+
+.surface-muted {
+  background-color: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+}
+
+.wallet-hero {
+  background: linear-gradient(155deg, var(--c-wallet-from), var(--c-wallet-to));
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.btn-primary {
+  background-color: var(--c-accent);
+  color: #ffffff;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--c-accent-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-lilac {
+  background-color: var(--c-lilac-btn-bg);
+  color: var(--c-lilac-btn-ink);
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-lilac:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.btn-lilac:active:not(:disabled) {
+  transform: scale(0.985);
+}

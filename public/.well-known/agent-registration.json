@@ -1,0 +1,14 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "AJO ComFi Settlement & FX Agent",
+  "description": "Autonomous Ajo/Esusu rotating savings coordinator and Textile FX (USDT <-> cNGN) settlement agent on Celo Mainnet.",
+  "services": [
+    {
+      "name": "web",
+      "endpoint": "https://github.com/dxnld/AJO-ComFi-vibe-coded"
+    }
+  ],
+  "x402Support": false,
+  "active": true,
+  "supportedTrust": ["reputation"]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "ajo-comfi-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run build:frontend && nest build && node dist/main.js",
+    "start:dev": "nest start --watch",
+    "build:frontend": "vite build",
+    "build": "prisma generate && npm run build:frontend && nest build",
+    "start": "node dist/main.js",
+    "postinstall": "prisma generate",
+    "test": "jest",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@celo/attribution-tags": "^0.7.0",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/jwt": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/schedule": "^12.0.2",
+    "@prisma/client": "^6.19.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "bcryptjs": "^3.0.3",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "ethers": "^6.17.0",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.4.1",
+    "lucide-react": "^1.82.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@types/node": "^22.0.0",
+    "prisma": "^6.0.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -270,7 +270,7 @@ export const ReceiptScreen: React.FC<{
           <Check className="w-6 h-6" />
         </div>
         <div className="num text-3xl font-extrabold tracking-tight">
-          {naira(receipt.amount)}
+          {receipt.amountDisplay || naira(receipt.amount)}
         </div>
         <p className="text-xs font-medium text-[var(--c-muted)]">
           {receipt.status === 'SUCCESS' || receipt.status === 'COMPLETED'

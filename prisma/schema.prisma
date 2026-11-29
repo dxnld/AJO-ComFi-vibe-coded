@@ -59,6 +59,7 @@ enum TxType {
   LOAN_DISBURSEMENT
   LOAN_REPAYMENT
   FEE
+  USDC_CONVERSION
 }
 
 enum TxStatus {
@@ -106,6 +107,7 @@ model Wallet {
   available      Decimal  @default(0) @db.Decimal(18,2)
   pending        Decimal  @default(0) @db.Decimal(18,2)
   escrow         Decimal  @default(0) @db.Decimal(18,2)
+  usdcBalance    Decimal  @default(0) @db.Decimal(18,6)
   user           User     @relation(fields: [userId], references: [id])
   updatedAt      DateTime @updatedAt
 }
@@ -327,6 +329,8 @@ model CeloTransfer {
   txHash      String
   logIndex    Int      @default(0)
   toAddress   String
+  asset       String   @default("CNGN")
+  amountAsset Decimal? @db.Decimal(18,6)
   amountNgn   Decimal  @db.Decimal(18,2)
   status      String
   createdAt   DateTime @default(now())

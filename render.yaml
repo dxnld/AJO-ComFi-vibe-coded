@@ -19,3 +19,5 @@ services:
         value: https://forno.celo.org
       - key: CELO_CNGN_ADDRESS
         value: 0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f
+      - key: CELO_USDC_ADDRESS
+        value: 0xcebA9300f2b948710d2653dD7B07f33A8B32118C

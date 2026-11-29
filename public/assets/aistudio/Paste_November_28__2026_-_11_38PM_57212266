@@ -1,0 +1,914 @@
+AJO COMMUNITY FINANCE
+
+Unified Product Requirements & Development Instructions
+
+Project: AJO Community Finance
+Repository: https://github.com/dxnld/AJO-ComFi-front
+Network: Celo Mainnet (Chain ID 42220)
+Primary currency: Nigerian Naira (NGN)
+Supported digital assets: USDC on Celo and cNGN on Celo
+Development approach: Extend the existing application without destroying or unnecessarily changing existing features.
+
+---
+
+1. PROJECT OVERVIEW
+
+AJO Community Finance is a unified digital community finance platform that brings traditional Ajo/Esusu savings circles, personal wallets, digital payments, transfers, and blockchain-powered financial services together in one application.
+
+AJO should give members a simple way to:
+
+- Create and participate in Ajo savings groups.
+- Save money and make scheduled contributions.
+- Receive their Ajo payouts.
+- Hold money in their personal AJO wallet.
+- Receive and send money to other AJO members.
+- Deposit and withdraw Nigerian Naira.
+- Receive USDC on Celo and choose whether to keep it as USDC or convert it to NGN.
+- Deposit and withdraw cNGN through the existing Celo integration.
+- Access future AJO financial services, including an AJO card and optional lending.
+
+The application should feel like a straightforward financial application. Members should not need to understand blockchain infrastructure, smart contracts, wallet derivation, transaction hashes, or backend processes to use AJO.
+
+The technical services should work behind the scenes while the user interface remains simple, familiar, and easy to understand.
+
+Important development instruction
+
+The existing AJO application and its features must be preserved.
+
+Do not rebuild the application from scratch. Do not replace working features with new implementations unnecessarily. Do not remove existing screens, components, routes, APIs, database structures, or integrations simply because a new feature is being introduced.
+
+First inspect the existing GitHub repository, understand the current application, and extend it carefully.
+
+The current contribution system, account system, wallet infrastructure, Celo address system, and other working features must remain functional.
+
+---
+
+2. ACCOUNTS, AUTHENTICATION & SECURITY
+
+Email OTP registration
+
+Provide a three-step registration process with:
+
+- Email address.
+- Six-digit email verification code.
+- Unique @username.
+- Display name.
+- Six-digit transaction PIN.
+
+Use Resend for email verification when "RESEND_API_KEY" is configured. Retain the existing built-in preview-code fallback where applicable.
+
+Login and PIN management
+
+Members should be able to log in using their email address or username and their six-digit PIN.
+
+Provide:
+
+- Secure PIN hashing using the existing Scrypt implementation.
+- JWT-authenticated sessions.
+- Change PIN inside the application.
+- Forgot PIN functionality using email OTP verification.
+
+Profile and settings
+
+Under Account → Profile & Settings, members should be able to:
+
+- View and update their profile.
+- Manage their optional Nigerian phone number (+234).
+- Update their email address through a verified process.
+- Change their transaction PIN.
+- Switch between dark and light themes.
+
+Transaction confirmation
+
+Sensitive financial actions must require a review screen followed by six-digit PIN confirmation.
+
+This applies to:
+
+- Member-to-member transfers.
+- Bank withdrawals.
+- Celo cNGN withdrawals.
+- Contributions.
+- Other sensitive financial transactions.
+
+The review screen should clearly show the amount, recipient, applicable fees, and transaction details before confirmation.
+
+Three-tier KYC system
+
+Maintain the existing three-tier transaction limits:
+
+KYC tier| Single transaction| Daily limit| Maximum wallet balance
+Tier 1| ₦50,000| ₦300,000| ₦300,000
+Tier 2| ₦100,000| ₦500,000| ₦500,000
+Tier 3| ₦1,000,000| ₦5,000,000| Unlimited
+
+Enforce daily limits using Lagos time (UTC+1).
+
+Provide an in-app verification upgrade flow.
+
+Apply the correct limits to the relevant financial activities and ensure that the system checks limits on the server, not only in the interface.
+
+---
+
+3. THE UNIFIED AJO WALLET
+
+The AJO wallet is the central financial account for every member.
+
+It should bring together the member's naira balance, supported digital assets, deposits, withdrawals, transfers, contributions, and payouts.
+
+Members should be able to manage their money from one wallet area without having to understand the different payment systems operating behind it.
+
+Wallet dashboard
+
+The Wallet page should provide a clear overview of:
+
+- Available NGN balance.
+- USDC balance.
+- cNGN balance, where applicable.
+- Reserved or escrow balance.
+- Pending transactions.
+- Total money received.
+- Total money spent.
+- Total Ajo contributions.
+- Total Ajo payouts received.
+- Upcoming contribution coverage.
+
+For contribution coverage, show simple statuses such as:
+
+- Covered.
+- Low balance.
+- Paid.
+
+Important wallet presentation rule
+
+Keep the financial breakdown inside the Wallet section.
+
+The main homepage should remain simple and focused on:
+
+- Pending activities.
+- Pending contributions.
+- Upcoming payments.
+- Important notifications.
+- Relevant account or group updates.
+- Actions that require the member's attention.
+
+Do not overload the homepage with detailed wallet analytics, transaction breakdowns, charts, or technical financial information.
+
+Members who want to understand their finances should open Wallet.
+
+Wallet balance separation
+
+Maintain clear separation between:
+
+1. Actual available NGN.
+2. USDC held by the member.
+3. cNGN held by the member.
+4. Reserved funds.
+5. Pending funds.
+
+Do not display the naira equivalent of USDC as though it were already available NGN.
+
+Show conversion estimates separately from actual spendable balances.
+
+---
+
+4. ADD MONEY, RECEIVE MONEY & WITHDRAWALS
+
+The AJO wallet should support the existing deposit and withdrawal services while introducing the new unified wallet capabilities.
+
+Add money
+
+Provide these available funding methods:
+
+- Bank transfer.
+- Debit card, with test-mode instant funding where supported.
+- Celo cNGN.
+- USDC on Celo.
+
+The interface should make these options easy to understand.
+
+Bank transfer
+
+Members should be able to fund their AJO wallet through the existing or approved bank transfer integration.
+
+Clearly show the funding instructions and transaction status.
+
+Debit card
+
+Retain the existing test-mode instant funding functionality.
+
+Do not represent test-mode card funding as a production payment service.
+
+Receive USDC on Celo
+
+Members should be able to receive USDC through the Celo network.
+
+The member should be able to:
+
+- View their USDC receiving address.
+- Copy the address.
+- View the supported network.
+- See incoming USDC transactions.
+- See confirmation and transaction status.
+- View the USDC balance in their wallet.
+
+The existing address and deposit infrastructure should be inspected and reused wherever appropriate.
+
+Do not replace the current address system unnecessarily.
+
+The initial USDC integration must support USDC on Celo only. Do not introduce additional chains or tokens without approval.
+
+Hold or convert USDC
+
+Members must control when they convert their USDC.
+
+They should be able to:
+
+- Keep USDC in their AJO account.
+- View the available USDC balance.
+- Request conversion from USDC to NGN.
+- Review the exchange rate and fees before confirming.
+- Confirm the conversion with their six-digit transaction PIN.
+- Receive the converted NGN in their AJO wallet.
+
+Conversion must not happen automatically.
+
+The member decides when to convert.
+
+After conversion, the NGN amount becomes part of the member's available AJO naira wallet balance, subject to the transaction being completed and settled.
+
+NGN wallet usage
+
+Once funds are available as NGN in the AJO wallet, members should be able to use them for:
+
+- Ajo contributions.
+- Transfers to other AJO members.
+- Eligible withdrawals to personal bank accounts.
+- Other available AJO financial services.
+- Future AJO card payments, when that service is approved and integrated.
+
+Bank withdrawals
+
+Members should be able to:
+
+- Add a Nigerian bank account.
+- Enter a valid 10-digit NUBAN account number.
+- Verify the account name.
+- Ensure the account name matches the member's verified profile name, subject to the approved verification process.
+- Review withdrawal details.
+- Confirm with their six-digit PIN.
+- Track withdrawal status.
+
+Use an approved banking or payment partner for production withdrawals.
+
+---
+
+5. MEMBER-TO-MEMBER TRANSFERS
+
+Members should be able to send money instantly to other AJO members using their unique @username.
+
+Include:
+
+- Live recipient name lookup.
+- Recipient confirmation before sending.
+- Amount entry.
+- Optional transaction note.
+- Recent contacts.
+- Transaction review.
+- Six-digit PIN confirmation.
+- Transaction receipt.
+
+Internal transfers should be zero-fee, subject to the existing product rules.
+
+The transfer must be recorded in the ledger and processed atomically so that money is not duplicated, lost, or credited to the wrong member.
+
+Members should receive appropriate transaction notifications.
+
+---
+
+6. AJO SAVINGS CIRCLES — AJO / ESUSU
+
+The existing Ajo contribution and rotating savings functionality must remain part of the application.
+
+Do not remove, replace, or redesign the existing contribution system unnecessarily.
+
+AJO must continue to support traditional community savings circles.
+
+Create and configure circles
+
+Members should be able to create savings circles with:
+
+- Group name.
+- Contribution amount.
+- Weekly, biweekly, or monthly schedule.
+- Member limit.
+- Grace period.
+- Public or private visibility.
+- Random or admin-assigned payout order.
+
+Discover and join circles
+
+Members should be able to:
+
+- Search for public savings groups.
+- Join open public groups.
+- Join private groups using an invitation or group ID.
+- View group members.
+- See group status.
+
+Group statuses should include:
+
+- Filling.
+- Active.
+- Completed.
+
+Draw and payout queue
+
+The group administrator should be able to run the payout position draw.
+
+Support:
+
+- Random assignment.
+- Custom admin assignment.
+
+Each member should have a clearly displayed collection position, cycle, and expected payout date.
+
+Contributions
+
+Members should contribute directly from their AJO wallet.
+
+Maintain the existing contribution workflow and user experience.
+
+Include:
+
+- Contribution amount.
+- Due date.
+- Payment status.
+- Contribution history.
+- Progress indicator.
+- Member payment status.
+
+The existing SegmentedRing progress indicator should continue to show which members have contributed.
+
+Automated pot payouts
+
+When all active members have contributed for a cycle:
+
+1. Verify that all required contributions have been received.
+2. Confirm that the available pot matches the expected amount.
+3. Credit the scheduled recipient's AJO wallet.
+4. Record the payout in the ledger.
+5. Advance the current cycle.
+6. Mark the group as completed after the final cycle.
+7. Notify the group members.
+
+The settlement process must be secure, idempotent, auditable, and protected against duplicate payouts.
+
+Do not allow an administrator or human coordinator to redirect community pool funds to an unauthorized destination.
+
+Group communication and audit history
+
+Maintain:
+
+- Per-circle message board.
+- Contribution history.
+- Payout history.
+- Member roster.
+- Former-member audit trail.
+- Group activity history.
+
+---
+
+7. AJO SCORE — TRUST AND REPUTATION
+
+Retain the AJO Score system, which measures a member's savings behavior and reliability.
+
+The score ranges from 0 to 1000.
+
+The existing objective scoring rules should remain:
+
+Activity| Score change
+Early contribution| +15
+On-time contribution| +10
+Completed cycle| +50
+Late within grace period| -10
+Late after grace period| -25
+Missed contribution| -50
+Cycle disruption| -75
+
+The score should update automatically from verified savings activity.
+
+Provide a full score event history so members can understand how their score changes.
+
+Avoid exposing complicated scoring calculations unnecessarily in the main interface.
+
+---
+
+8. CELO MAINNET — cNGN DEPOSIT AND WITHDRAWAL SERVICES
+
+Preserve the existing Celo cNGN functionality.
+
+This is an existing financial service and must remain distinct from the new USDC wallet functionality.
+
+Network:
+
+- Celo Mainnet.
+- Chain ID: 42220.
+- Existing cNGN contract address: "0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f".
+
+cNGN deposits
+
+The existing deposit system derives a unique 0x HD deposit address per user when "CELO_MASTER_MNEMONIC" is configured.
+
+Preserve the current address derivation and deposit architecture.
+
+The system should:
+
+- Monitor Celo Mainnet for confirmed cNGN transfers.
+- Use the existing 10-block confirmation requirement.
+- Verify the correct token contract.
+- Credit the corresponding AJO wallet at the supported 1:1 rate.
+- Prevent duplicate deposits and duplicate wallet credits.
+- Record the transaction.
+- Provide a Celoscan transaction link.
+
+cNGN withdrawals
+
+Members should be able to withdraw cNGN to an external 0x Celo wallet.
+
+When "CELO_TREASURY_PRIVATE_KEY" is configured, the system should use the existing treasury transaction flow.
+
+Require:
+
+- Valid destination address.
+- Available balance.
+- KYC and transaction-limit checks.
+- Transaction review.
+- Six-digit PIN confirmation.
+- Transaction status and receipt.
+
+Display relevant transaction details, including the live USD₮ equivalent where supported.
+
+Do not confuse cNGN withdrawals with NGN bank withdrawals.
+
+They are separate withdrawal services.
+
+ERC-8021 transaction attribution
+
+Preserve the existing ERC-8021 transaction attribution integration.
+
+Use the official "@celo/attribution-tags" builder and "CELO_BUILDER_TAG" configuration to append attribution suffixes to eligible outgoing Celo cNGN transactions.
+
+Do not invent or hardcode an attribution tag.
+
+---
+
+9. USDC ON CELO — DIGITAL DOLLAR ACCOUNT
+
+Introduce USDC on Celo as an additional supported digital asset in the AJO wallet.
+
+This feature should allow members to receive and hold USDC without being forced to convert it immediately.
+
+The intended member experience is simple:
+
+1. Open Wallet.
+2. Select USDC.
+3. View or copy their Celo receiving address.
+4. Receive USDC.
+5. See their updated USDC balance.
+6. Choose whether to keep it or convert it to NGN.
+7. If converted, receive the naira value in their AJO wallet.
+
+Important rules
+
+- USDC on Celo only for the initial implementation.
+- No automatic conversion.
+- No automatic transfer of USDC to a personal bank account.
+- Converted NGN goes into the AJO wallet first.
+- Members can use the resulting NGN balance for eligible AJO services.
+- Keep USDC and NGN balances distinct.
+- Clearly show exchange rates, fees, and final conversion amounts before confirmation.
+
+Use verified official token and network configuration. Do not assume a token contract address without verifying it against authoritative Celo and USDC sources.
+
+The production custody and conversion model must be reviewed and approved before real funds are handled.
+
+---
+
+10. TEXTILE FX — LIVE USD₮ / cNGN CORRIDOR
+
+Preserve the existing Textile FX integration.
+
+The application should continue to retrieve live Celo Mainnet exchange information through Textile FX and its LimitOrderReactor.
+
+The existing corridor should support:
+
+- Live USD₮ to cNGN rates.
+- Available maker liquidity.
+- Fee quotes, including the configured 2 bps fee where applicable.
+- Interactive quote calculator.
+- Clear conversion estimates.
+- Direct access to the Textile FX swap process.
+
+Place the quote calculator under:
+
+Add Money → Celo cNGN
+
+Make the experience simple for members.
+
+Display:
+
+- Amount being exchanged.
+- Expected amount received.
+- Exchange rate.
+- Applicable fee.
+- Available liquidity or quote status.
+- Confirmation or swap action.
+
+Clearly distinguish an indicative quote from a completed transaction.
+
+Do not display a successful swap until the transaction has actually been confirmed.
+
+Keep the existing Textile FX functionality working while integrating the new wallet features.
+
+---
+
+11. AJO AUTONOMOUS SETTLEMENT & FX AGENT — ERC-8004
+
+Preserve the existing AJO settlement and FX agent functionality.
+
+The agent supports automated monitoring and settlement-readiness checks for AJO financial activities.
+
+Agent discovery and identity
+
+Maintain the existing endpoints:
+
+- "/.well-known/agent-registration.json"
+- "/.well-known/agent-card.json"
+
+The agent should support EIP-8004 identity discovery and A2A agent-card discovery.
+
+When "CELO_ERC8004_AGENT_ID" is configured, verify ownership against Celo Mainnet's IdentityRegistry.
+
+Monitoring and corridor checks
+
+The agent should:
+
+- Monitor Ajo cycle settlement readiness.
+- Check relevant contribution and payout conditions.
+- Retrieve live Textile FX USD₮ equivalent values.
+- Record settlement-readiness information.
+- Support the in-app Run Corridor & Circle Check action inside Wallet.
+- Execute eligible tagged on-chain cNGN settlements using the existing authorized transaction process.
+
+The user interface should present the results in clear, understandable language.
+
+Members should not need to understand the technical details of the agent or its on-chain identity.
+
+The agent must not independently move customer funds outside its authorized permissions and approved settlement rules.
+
+---
+
+12. AJO WALLET AND FINANCIAL ACTIVITY PRESENTATION
+
+The Wallet section should be the main financial management area.
+
+Organize the experience so members can easily find:
+
+- Wallet balances.
+- Add money.
+- Receive money.
+- Send money.
+- Convert USDC to NGN.
+- cNGN deposits and withdrawals.
+- Bank withdrawals.
+- Transaction history.
+- Receipts.
+- Contribution and payout summaries.
+- Upcoming Ajo payment coverage.
+
+Use familiar labels.
+
+For example:
+
+- "Add Money"
+- "Receive USDC"
+- "Convert to Naira"
+- "Send Money"
+- "Withdraw to Bank"
+- "Transaction History"
+
+Do not expose unnecessary technical labels such as:
+
+- HD derivation paths.
+- Private keys.
+- Smart contract execution.
+- RPC endpoints.
+- Internal settlement functions.
+- Backend wallet architecture.
+
+Technical details may appear in an appropriate transaction detail view when genuinely useful, but they should not dominate the member experience.
+
+Homepage presentation
+
+Keep the existing homepage layout and purpose.
+
+The homepage should focus on pending and important activities, including:
+
+- Pending contributions.
+- Upcoming Ajo payments.
+- Pending transactions.
+- Important notifications.
+- Group updates.
+- Actions requiring attention.
+
+Do not move the entire Wallet dashboard or detailed financial analytics onto the homepage.
+
+Detailed financial breakdowns belong inside Wallet.
+
+Do not redesign the whole application just to introduce these features.
+
+---
+
+13. AJO CARD — FUTURE INTEGRATION
+
+Prepare the AJO wallet architecture to support a future AJO card.
+
+The intended experience is that eligible members can spend available AJO wallet funds using a physical or virtual card.
+
+Potential capabilities include:
+
+- Virtual card.
+- Physical card.
+- Card balance and transaction history.
+- Card freezing and unfreezing.
+- Spending controls.
+- Card payment notifications.
+
+The card must use an approved card issuer or program manager and the appropriate regulated partners.
+
+Do not claim that card issuance or payment processing is live until an actual approved provider has been integrated and tested.
+
+Keep the feature clearly marked as upcoming or unavailable until ready.
+
+---
+
+14. OPTIONAL P2P LENDING MARKETPLACE
+
+The existing P2P lending functionality in "src/lending/" must be preserved.
+
+It is intentionally disabled for the MVP using:
+
+"LENDING_ENABLED=false"
+
+The existing functionality includes:
+
+- Score-gated loan offers.
+- Loan requests.
+- Bid matching.
+- Repayment workflows.
+
+Do not activate lending by default.
+
+Do not remove the codebase or change the feature gate without explicit approval.
+
+---
+
+15. SECURITY, LEDGER AND FINANCIAL INTEGRITY
+
+All financial features must use a reliable, auditable ledger.
+
+Maintain clear records of:
+
+- Deposits.
+- Withdrawals.
+- Internal transfers.
+- USDC receipts.
+- USDC conversions.
+- cNGN deposits.
+- cNGN withdrawals.
+- Contributions.
+- Ajo payouts.
+- Fees.
+- Pending transactions.
+- Failed transactions.
+- Reversals and adjustments.
+
+The ledger must support accurate balances and prevent double spending.
+
+Important requirements:
+
+- Server-side balance validation.
+- Atomic financial transactions.
+- Idempotency protection.
+- Secure authentication.
+- Secure PIN verification.
+- Appropriate role-based access.
+- Audit logging.
+- Transaction status tracking.
+- Protection against duplicate blockchain event processing.
+- Secure secret and private-key management.
+- Monitoring and error reporting.
+
+Never expose private keys, mnemonics, API secrets, or sensitive credentials to the frontend.
+
+Do not store raw transaction PINs.
+
+Do not trust frontend-calculated balances or transaction limits.
+
+---
+
+16. REGULATORY AND PRODUCTION READINESS
+
+AJO handles financial activity and must be developed with appropriate regulatory and partner requirements in mind.
+
+Before production use of customer funds, confirm the applicable Nigerian regulatory requirements and secure the appropriate licensed partnerships for:
+
+- Fiat deposits and withdrawals.
+- Payment processing.
+- USDC conversion and off-ramp.
+- Custody or control of customer digital assets.
+- cNGN settlement.
+- Bank payouts.
+- Card issuance and processing.
+
+Maintain appropriate KYC/AML controls, data privacy protections, fraud monitoring, dispute handling, and financial audit records.
+
+Do not treat a working testnet transaction or sandbox integration as proof of production readiness.
+
+Use testnet, test tokens, and provider sandboxes until the relevant legal, compliance, security, and partner approvals are in place.
+
+---
+
+17. DEVELOPMENT APPROACH
+
+The existing GitHub repository is the source of truth.
+
+Before making changes, inspect:
+
+- Existing frontend structure.
+- Existing backend structure.
+- Existing database schema.
+- Existing wallet implementation.
+- Existing authentication system.
+- Existing Celo address derivation.
+- Existing cNGN deposit and withdrawal services.
+- Existing Textile FX integration.
+- Existing ERC-8021 attribution implementation.
+- Existing ERC-8004 agent.
+- Existing contribution and payout workflows.
+- Existing transaction ledger.
+- Existing lending feature gate.
+
+Do not assume that something needs to be built simply because it appears in this specification. It may already exist.
+
+Phase 1 — Repository inspection
+
+First, inspect the entire relevant codebase.
+
+Produce a concise report covering:
+
+1. What already works.
+2. What is partially implemented.
+3. What is missing.
+4. Which existing features must be preserved.
+5. Any conflicts between the existing implementation and this specification.
+6. A safe implementation plan.
+
+Do not make destructive changes during this inspection phase.
+
+Phase 2 — Unified wallet
+
+Extend the existing wallet to support the agreed NGN, USDC, and cNGN account experience.
+
+Preserve existing balances, transactions, address infrastructure, and contribution integrations.
+
+Implement the correct separation of asset balances.
+
+Phase 3 — USDC integration
+
+Add the USDC-on-Celo receiving and holding experience.
+
+Implement member-controlled conversion into NGN, with the converted funds credited to the AJO wallet.
+
+Use verified token configuration and approved test integrations.
+
+Phase 4 — Existing financial services
+
+Verify and preserve:
+
+- NGN deposits.
+- Bank withdrawals.
+- Internal transfers.
+- cNGN deposits.
+- cNGN withdrawals.
+- Textile FX.
+- ERC-8021 attribution.
+
+Fix only what is necessary to make the combined system work correctly.
+
+Phase 5 — Ajo contributions and settlements
+
+Ensure the unified wallet continues to support the existing Ajo contribution and payout system.
+
+Verify that contributions, payout queues, automated pot settlements, and Ajo Score updates continue working correctly.
+
+Phase 6 — Interface refinement
+
+Keep the existing visual identity and application structure.
+
+Make the wallet experience easy to understand.
+
+Keep detailed financial breakdowns inside Wallet.
+
+Keep the homepage focused on pending activities and important updates.
+
+Hide unnecessary technical implementation details from members.
+
+Phase 7 — Testing
+
+Test the full member journey, including:
+
+- Registration and email OTP.
+- Login and PIN reset.
+- KYC limits.
+- NGN deposits.
+- USDC deposits.
+- USDC holding.
+- USDC-to-NGN conversion.
+- NGN wallet credit after conversion.
+- Internal member transfers.
+- Bank withdrawals.
+- cNGN deposits.
+- cNGN withdrawals.
+- Textile FX quotes and swaps.
+- Ajo contributions.
+- Automated payouts.
+- Ajo Score updates.
+- Transaction receipts.
+- Agent monitoring and corridor checks.
+
+Verify that existing functionality has not been broken.
+
+---
+
+18. ACCEPTANCE CRITERIA
+
+The combined AJO application should meet these conditions:
+
+1. Existing AJO accounts and authentication continue to work.
+2. Existing contribution and savings circle functionality remains intact.
+3. Members can fund and manage their NGN wallet.
+4. Members can transfer money to other AJO members.
+5. Members can withdraw eligible NGN funds to verified Nigerian bank accounts.
+6. Members can receive and hold USDC on Celo.
+7. Members can choose when to convert USDC into NGN.
+8. Converted NGN is credited to their AJO wallet.
+9. Members can use available NGN for eligible AJO services.
+10. Existing cNGN deposit and withdrawal services continue working.
+11. The existing Celo address derivation system is preserved.
+12. Existing Textile FX functionality continues working.
+13. ERC-8021 attribution remains functional for eligible Celo transactions.
+14. The ERC-8004 settlement agent remains functional.
+15. Ajo contributions and automated payouts continue working.
+16. The Ajo Score continues updating from verified activity.
+17. The optional lending marketplace remains disabled.
+18. The Wallet page contains the detailed financial breakdown.
+19. The homepage remains focused on pending activities and important updates.
+20. The application does not expose unnecessary technical complexity to ordinary members.
+21. Financial balances and transactions are accurate, secure, and auditable.
+
+---
+
+19. FINAL INSTRUCTIONS
+
+Build this as an extension of the existing AJO Community Finance application.
+
+Do not start over.
+
+Do not remove existing features.
+
+Do not change the current contribution system unnecessarily.
+
+Do not replace the current Celo address system unnecessarily.
+
+Do not merge USDC and cNGN into one indistinguishable asset. They must remain separately identifiable, with their own appropriate deposit, withdrawal, and conversion processes.
+
+Do not automatically convert USDC into NGN.
+
+Do not send converted NGN directly to a member's bank account. It must first be credited to their AJO wallet.
+
+Do not overload the homepage with wallet analytics. Put the detailed breakdown in Wallet.
+
+Do not expose unnecessary technical implementation details in the member-facing application.
+
+Keep the existing application design and structure wherever possible.
+
+Inspect first, plan carefully, implement incrementally, and test after each phase.
+
+If something already works, preserve it.
+
+If something is missing, add it without breaking the rest of the application.
+
+If an integration requires credentials or a licensed provider, identify the dependency clearly instead of pretending it is operational.
+
+The goal is one complete AJO Community Finance application: a simple community finance experience for members, powered by a unified wallet and reliable financial services behind the scenes.

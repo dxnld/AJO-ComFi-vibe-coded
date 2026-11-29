@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { IsIn, IsNumber, IsString, Max, Min } from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { PinGuard } from '../pin.guard';
@@ -22,6 +22,13 @@ class FxQuoteDto {
 
   @IsNumber()
   @Min(1)
+  amount!: number;
+}
+
+class UsdcAmountDto {
+  @IsNumber()
+  @Min(0.01)
+  @Max(100000)
   amount!: number;
 }
 
@@ -53,6 +60,23 @@ export class CeloController {
   @Post('fx/quote')
   fxQuote(@Body() d: FxQuoteDto) {
     return this.textile.previewQuote(d.direction, d.amount);
+  }
+
+  @Get('usdc/quote')
+  usdcQuoteQuery(@Query('amount') amount?: string) {
+    const parsed = Number(amount || 1);
+    return this.textile.quoteUsdcToNgn(parsed);
+  }
+
+  @Post('usdc/quote')
+  usdcQuote(@Body() d: UsdcAmountDto) {
+    return this.textile.quoteUsdcToNgn(d.amount);
+  }
+
+  @UseGuards(JwtAuthGuard, PinGuard)
+  @Post('usdc/convert')
+  convertUsdc(@Body() d: UsdcAmountDto, @Req() req: any) {
+    return this.celo.convertUsdcToNgn(req.user.sub, d.amount);
   }
 
   @Get('agent/status')

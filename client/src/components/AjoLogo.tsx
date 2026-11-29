@@ -1,41 +1,16 @@
 import React from 'react';
 
 export const AjoLogo: React.FC<{ size?: number }> = ({ size = 40 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 48 48"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
+  <span
+    className="inline-flex items-center justify-center rounded-full overflow-hidden bg-black border border-emerald-500/30 shrink-0"
+    style={{ width: size, height: size }}
   >
-    <circle cx="24" cy="24" r="22" fill="#0d1711" stroke="#22c55e" strokeOpacity="0.35" strokeWidth="1.5" />
-    <circle cx="24" cy="7.5" r="3" fill="#22c55e" />
-    <circle cx="38" cy="15.5" r="2.6" fill="#4ade80" />
-    <circle cx="38" cy="32.5" r="2.6" fill="#22c55e" />
-    <circle cx="24" cy="40.5" r="3" fill="#4ade80" />
-    <circle cx="10" cy="32.5" r="2.6" fill="#22c55e" />
-    <circle cx="10" cy="15.5" r="2.6" fill="#4ade80" />
-    <path
-      d="M24 10.5V14M35.5 17L32 19M35.5 31L32 29M24 37.5V34M12.5 31L16 29M12.5 17L16 19"
-      stroke="#22c55e"
-      strokeWidth="1.4"
-      strokeOpacity="0.65"
+    <img
+      src="/assets/aistudio/IMG_20261004_143711_e1ec58e6.jpg"
+      alt="AJO ComFi"
+      className="w-full h-full object-cover object-[50%_47%] scale-[1.72]"
     />
-    <path
-      d="M24 14L31.5 17.5V24C31.5 29 28.2 32.8 24 34.5C19.8 32.8 16.5 29 16.5 24V17.5L24 14Z"
-      fill="#166534"
-      stroke="#86efac"
-      strokeWidth="1.3"
-    />
-    <path
-      d="M20.5 24L23 26.5L27.8 21.5"
-      stroke="#ffffff"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
+  </span>
 );
 
 export const SegmentedRing: React.FC<{

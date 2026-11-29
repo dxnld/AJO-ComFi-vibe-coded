@@ -10,6 +10,8 @@ export type TabName =
   | 'bank'
   | 'transactions'
   | 'celo'
+  | 'receive-usdc'
+  | 'convert-usdc'
   | 'lending'
   | 'request-loan'
   | 'offer-lend'
@@ -41,6 +43,7 @@ export interface WalletBalance {
   pending: number;
   escrow: number;
   balance: number;
+  usdcBalance?: number;
   currency: string;
 }
 
@@ -228,6 +231,7 @@ export interface CeloStatus {
   network: string;
   explorerUrl?: string;
   cngnAddress: string;
+  usdcAddress?: string;
   depositConfigured?: boolean;
   withdrawConfigured?: boolean;
   minWithdraw: number;
@@ -239,9 +243,25 @@ export interface CeloTransferItem {
   direction: 'DEPOSIT' | 'WITHDRAWAL' | string;
   txHash: string;
   toAddress: string;
+  asset?: string;
+  amountAsset?: number;
   amountNgn: number;
   status: string;
   createdAt: string;
+}
+
+export interface UsdcQuoteResult {
+  amountUsdc: number;
+  rateNgnPerUsdc: number;
+  feeBps: number;
+  feeUsdc: number;
+  feeNgn: number;
+  grossNgn: number;
+  netNgn: number;
+  source: 'textile_fx' | 'fallback';
+  chainId: number;
+  network: string;
+  quotedAt: string;
 }
 
 export interface TextileRateInfo {
@@ -351,6 +371,7 @@ export interface PinFlow {
 export interface ReceiptData {
   title: string;
   amount: number;
+  amountDisplay?: string;
   reference: string;
   status: string;
   date?: string;

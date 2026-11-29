@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { calculateUsdcToNgnQuote } from './usdc-conversion';
 
 export const CELO_TEXTILE_CONTRACTS = {
   chainId: 42220,
@@ -227,6 +228,21 @@ export class TextileService {
       availableSellLiquidity: rate.availableUsdtLiquidity,
       reactorAddress: CELO_TEXTILE_CONTRACTS.limitOrderReactor,
       swapUrl: `https://app.textilecredit.com/s/swap?sell=${sellToken.symbol}&buy=${buyToken.symbol}&chainId=42220`,
+      quotedAt: new Date().toISOString(),
+    };
+  }
+
+  async quoteUsdcToNgn(amountUsdc: number) {
+    if (!Number.isFinite(amountUsdc) || amountUsdc < 0.01) {
+      throw new BadRequestException('Minimum USDC amount is 0.01 USDC');
+    }
+    const rate = await this.getLiveRate();
+    const math = calculateUsdcToNgnQuote(amountUsdc, rate.ngnPerUsdt, 2);
+    return {
+      ...math,
+      source: rate.source,
+      chainId: 42220 as const,
+      network: 'Celo Mainnet' as const,
       quotedAt: new Date().toISOString(),
     };
   }

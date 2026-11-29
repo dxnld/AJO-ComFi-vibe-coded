@@ -16,7 +16,15 @@ export class WalletService {
     const available = wallet ? Number(wallet.available) : 0;
     const pending = wallet ? Number(wallet.pending) : 0;
     const escrow = wallet ? Number((wallet as any).escrow || 0) : 0;
-    return { available, pending, escrow, balance: available, currency: 'NGN' };
+    const usdcBalance = wallet ? Number((wallet as any).usdcBalance || 0) : 0;
+    return {
+      available,
+      pending,
+      escrow,
+      balance: available,
+      usdcBalance,
+      currency: 'NGN',
+    };
   }
 
   async fund(userId: string, amount: number) {

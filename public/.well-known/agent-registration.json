@@ -1,11 +1,21 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "AJO ComFi Settlement & FX Agent",
-  "description": "Autonomous Ajo/Esusu rotating savings coordinator and Textile FX (USDT <-> cNGN) settlement agent on Celo Mainnet.",
+  "description": "Autonomous Ajo/Esusu rotating savings coordinator, USDC-to-NGN converter, and Textile FX (USDT <-> cNGN) settlement agent on Celo Mainnet.",
+  "image": "https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app/assets/aistudio/IMG_20261004_143711_e1ec58e6.jpg",
   "services": [
     {
       "name": "web",
-      "endpoint": "https://github.com/dxnld/AJO-ComFi-vibe-coded"
+      "endpoint": "https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app"
+    },
+    {
+      "name": "A2A",
+      "endpoint": "https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app/.well-known/agent-card.json",
+      "version": "0.3.0"
+    },
+    {
+      "name": "corridor-api",
+      "endpoint": "https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app/celo/fx/rate"
     }
   ],
   "x402Support": false,

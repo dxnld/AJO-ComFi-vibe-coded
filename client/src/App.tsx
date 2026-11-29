@@ -40,7 +40,12 @@ import {
   WalletSection,
   WithdrawPage,
 } from './components/WalletSection';
-import { CeloPage } from './components/CeloPage';
+import {
+  CeloPage,
+  UsdcConvertPage,
+  UsdcReceivePage,
+  formatUsdc,
+} from './components/CeloPage';
 import {
   CircleDetailView,
   CirclesListView,
@@ -88,7 +93,11 @@ function txLabel(t: Transaction): string {
   if (t.type === 'TRANSFER_IN') {
     return m.fromUsername ? `From @${m.fromUsername}` : 'Transfer received';
   }
+  if (t.type === 'USDC_CONVERSION') {
+    return 'Converted USDC to Naira';
+  }
   if (t.type === 'DEPOSIT') {
+    if (m.rail === 'CELO_USDC') return 'USDC received (Celo)';
     return m.rail === 'CELO_CNGN' ? 'cNGN deposit (Celo)' : 'Added money';
   }
   if (t.type === 'WITHDRAWAL') {
@@ -113,6 +122,7 @@ export const App: React.FC = () => {
     pending: 0,
     escrow: 0,
     balance: 0,
+    usdcBalance: 0,
     currency: 'NGN',
   });
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -371,7 +381,9 @@ export const App: React.FC = () => {
                         tab === 'withdraw' ||
                         tab === 'bank' ||
                         tab === 'transactions' ||
-                        tab === 'celo')) ||
+                        tab === 'celo' ||
+                        tab === 'receive-usdc' ||
+                        tab === 'convert-usdc')) ||
                     (id === 'lending' &&
                       (tab === 'request-loan' || tab === 'offer-lend'));
                   return (
@@ -613,10 +625,14 @@ export const App: React.FC = () => {
                   ) : (
                     <div className="surface-card rounded-2xl divide-y divide-[var(--c-border)]">
                       {transactions.slice(0, 4).map((t) => {
+                        const usdcDep =
+                          t.type === 'DEPOSIT' &&
+                          t.metadata?.rail === 'CELO_USDC';
                         const incoming =
                           t.type === 'DEPOSIT' ||
                           t.type === 'PAYOUT' ||
-                          t.type === 'TRANSFER_IN';
+                          t.type === 'TRANSFER_IN' ||
+                          t.type === 'USDC_CONVERSION';
                         return (
                           <button
                             key={t.id}
@@ -624,7 +640,10 @@ export const App: React.FC = () => {
                             onClick={() =>
                               openReceipt({
                                 title: txLabel(t),
-                                amount: Number(t.amount),
+                                amount: usdcDep ? 0 : Number(t.amount),
+                                amountDisplay: usdcDep
+                                  ? formatUsdc(t.amount)
+                                  : undefined,
                                 reference: t.reference,
                                 status: t.status,
                                 date: shortDate(t.createdAt),
@@ -654,7 +673,9 @@ export const App: React.FC = () => {
                             </div>
                             <span className="num text-sm font-bold shrink-0">
                               {incoming ? '+' : '-'}
-                              {naira(t.amount)}
+                              {usdcDep
+                                ? formatUsdc(t.amount)
+                                : naira(t.amount)}
                             </span>
                           </button>
                         );
@@ -715,6 +736,7 @@ export const App: React.FC = () => {
             {tab === 'fund' && (
               <FundPage
                 user={user}
+                wallet={wallet}
                 celoStatus={celoStatus}
                 onBack={goBack}
                 onNavigate={navigate}
@@ -771,6 +793,26 @@ export const App: React.FC = () => {
               <CeloPage
                 celoStatus={celoStatus}
                 onBack={goBack}
+                onRefresh={() => refreshData()}
+                onReviewThenPin={reviewThenPin}
+                onNotify={notify}
+              />
+            )}
+
+            {tab === 'receive-usdc' && (
+              <UsdcReceivePage
+                celoStatus={celoStatus}
+                wallet={wallet}
+                onBack={goBack}
+                onNavigate={navigate}
+              />
+            )}
+
+            {tab === 'convert-usdc' && (
+              <UsdcConvertPage
+                wallet={wallet}
+                onBack={goBack}
+                onNavigate={navigate}
                 onRefresh={() => refreshData()}
                 onReviewThenPin={reviewThenPin}
                 onNotify={notify}
@@ -928,7 +970,9 @@ export const App: React.FC = () => {
                     tab === 'withdraw' ||
                     tab === 'bank' ||
                     tab === 'transactions' ||
-                    tab === 'celo')) ||
+                    tab === 'celo' ||
+                    tab === 'receive-usdc' ||
+                    tab === 'convert-usdc')) ||
                 (id === 'lending' &&
                   (tab === 'request-loan' || tab === 'offer-lend'));
               return (

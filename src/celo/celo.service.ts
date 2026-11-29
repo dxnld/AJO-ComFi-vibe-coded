@@ -9,7 +9,8 @@ import { randomUUID } from 'crypto';
 import { toDataSuffix } from '@celo/attribution-tags';
 import { ethers } from 'ethers';
 import { PrismaService } from '../prisma.service';
-import { assertWithin } from '../kyc/limits';
+import { assertWithin, assertBalanceCap } from '../kyc/limits';
+import { TextileService } from './textile.service';
 
 const ERC20_ABI = [
   'function decimals() view returns (uint8)',
@@ -20,6 +21,7 @@ const ERC20_ABI = [
 const CELO_MAINNET_CHAIN_ID = 42220;
 const CELO_MAINNET_RPC = 'https://forno.celo.org';
 const CELO_MAINNET_CNGN = '0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f';
+const CELO_MAINNET_USDC = '0xcebA9300f2b948710d2653dD7B07f33A8B32118C';
 const CELO_SEPOLIA_RPC = 'https://forno.celo-sepolia.celo-testnet.org';
 const CELO_SEPOLIA_CNGN = '0x25ee8dCcDcF1b028FDC68dcFa89333c51A5C5335';
 
@@ -28,7 +30,10 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
   private scanTimer?: NodeJS.Timeout;
   private scanning = false;
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private textile: TextileService,
+  ) {}
 
   isEnabled(): boolean {
     return process.env.CELO_ENABLED !== 'false';
@@ -48,6 +53,8 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
       cngnAddress:
         process.env.CELO_CNGN_ADDRESS ||
         (mainnet ? CELO_MAINNET_CNGN : CELO_SEPOLIA_CNGN),
+      usdcAddress:
+        process.env.CELO_USDC_ADDRESS || (mainnet ? CELO_MAINNET_USDC : ''),
       depositConfigured: Boolean(process.env.CELO_MASTER_MNEMONIC),
       withdrawConfigured: Boolean(process.env.CELO_TREASURY_PRIVATE_KEY),
       attributionConfigured: Boolean((process.env.CELO_BUILDER_TAG || '').trim()),
@@ -76,11 +83,20 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
   }
 
   async transfers(userId: string) {
-    return this.prisma.celoTransfer.findMany({
+    const rows = await this.prisma.celoTransfer.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       take: 25,
     });
+    return rows.map((r: any) => ({
+      ...r,
+      asset: r.asset || 'CNGN',
+      amountAsset:
+        r.amountAsset !== null && r.amountAsset !== undefined
+          ? Number(r.amountAsset)
+          : Number(r.amountNgn || 0),
+      amountNgn: Number(r.amountNgn || 0),
+    }));
   }
 
   async getDepositAddress(userId: string) {
@@ -204,6 +220,8 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
             txHash: txResp.hash,
             logIndex: 0,
             toAddress,
+            asset: 'CNGN',
+            amountAsset: amount,
             amountNgn: amount,
             status: 'COMPLETED',
           },
@@ -239,6 +257,219 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  async convertUsdcToNgn(userId: string, amountUsdc: number) {
+    if (!this.isEnabled()) {
+      throw new ForbiddenException('Celo digital asset rail is currently disabled');
+    }
+    if (!Number.isFinite(amountUsdc) || amountUsdc < 0.01 || amountUsdc > 100000) {
+      throw new BadRequestException(
+        'Conversion amount must be between 0.01 and 100,000 USDC',
+      );
+    }
+
+    const quote = await this.textile.quoteUsdcToNgn(amountUsdc);
+    if (!(quote.netNgn > 0)) {
+      throw new BadRequestException('Conversion amount is too small');
+    }
+
+    await assertBalanceCap(this.prisma, userId, quote.netNgn);
+    const reference = `CNV-${randomUUID()}`;
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const debited = await tx.wallet.updateMany({
+        where: { userId, usdcBalance: { gte: quote.amountUsdc } },
+        data: { usdcBalance: { decrement: quote.amountUsdc } },
+      });
+      if (debited.count !== 1) {
+        throw new BadRequestException('Insufficient USDC balance');
+      }
+
+      const wallet = await tx.wallet.update({
+        where: { userId },
+        data: { available: { increment: quote.netNgn } },
+      });
+
+      await tx.transaction.create({
+        data: {
+          userId,
+          type: 'USDC_CONVERSION',
+          amount: quote.netNgn,
+          status: 'COMPLETED',
+          reference,
+          metadata: {
+            rail: 'USDC_TO_NGN',
+            asset: 'USDC',
+            amountUsdc: quote.amountUsdc,
+            rateNgnPerUsdc: quote.rateNgnPerUsdc,
+            feeBps: quote.feeBps,
+            feeUsdc: quote.feeUsdc,
+            feeNgn: quote.feeNgn,
+            grossNgn: quote.grossNgn,
+            netNgn: quote.netNgn,
+            source: quote.source,
+          },
+        },
+      });
+
+      return wallet;
+    });
+
+    try {
+      await this.prisma.notification.create({
+        data: {
+          userId,
+          title: 'USDC converted to Naira',
+          body: `Converted ${quote.amountUsdc} USDC to ₦${quote.netNgn.toLocaleString('en-NG')} in your AJO Naira wallet.`,
+        },
+      });
+    } catch {
+      // non-fatal
+    }
+
+    return {
+      reference,
+      status: 'COMPLETED',
+      ...quote,
+      available: Number(updated.available),
+      usdcBalance: Number((updated as any).usdcBalance || 0),
+      currency: 'NGN',
+    };
+  }
+
+  private async scanTokenDeposits(
+    provider: ethers.JsonRpcProvider,
+    byAddr: Map<string, any>,
+    confirmedBlock: number,
+    chainId: number,
+    asset: 'CNGN' | 'USDC',
+    tokenAddress: string,
+    cursorId: 'cngn' | 'usdc',
+  ) {
+    if (!tokenAddress || !ethers.isAddress(tokenAddress)) return;
+
+    const cursor = await this.prisma.celoCursor.findUnique({ where: { id: cursorId } });
+    const fromBlock = cursor ? cursor.lastBlock + 1 : Math.max(0, confirmedBlock - 500);
+    if (fromBlock > confirmedBlock) return;
+
+    const token = new ethers.Contract(tokenAddress, ERC20_ABI, provider);
+    const decimals = Number(await token.decimals());
+    const filter = token.filters.Transfer();
+    const logs = await token.queryFilter(filter, fromBlock, confirmedBlock);
+
+    for (const log of logs) {
+      const parsed = token.interface.parseLog(log);
+      if (!parsed) continue;
+      const to = String(parsed.args[1]).toLowerCase();
+      const owner = byAddr.get(to);
+      if (!owner) continue;
+
+      const amountAsset = Number(ethers.formatUnits(parsed.args[2], decimals));
+      if (!(amountAsset > 0)) continue;
+
+      const txHash = log.transactionHash;
+      const logIndex = log.index;
+      const existing = await this.prisma.celoTransfer.findUnique({
+        where: { txHash_logIndex: { txHash, logIndex } },
+      });
+      if (existing) continue;
+
+      if (asset === 'CNGN') {
+        await this.prisma.$transaction([
+          this.prisma.celoTransfer.create({
+            data: {
+              userId: owner.userId,
+              direction: 'DEPOSIT',
+              txHash,
+              logIndex,
+              toAddress: owner.address,
+              asset: 'CNGN',
+              amountAsset,
+              amountNgn: amountAsset,
+              status: 'COMPLETED',
+            },
+          }),
+          this.prisma.wallet.update({
+            where: { userId: owner.userId },
+            data: { available: { increment: amountAsset } },
+          }),
+          this.prisma.transaction.create({
+            data: {
+              userId: owner.userId,
+              type: 'DEPOSIT',
+              amount: amountAsset,
+              status: 'COMPLETED',
+              reference: `CNGN-${txHash.slice(0, 12)}-${logIndex}`,
+              metadata: {
+                rail: 'CELO_CNGN',
+                asset: 'CNGN',
+                txHash,
+                logIndex,
+                chainId,
+              },
+            },
+          }),
+          this.prisma.notification.create({
+            data: {
+              userId: owner.userId,
+              title: 'cNGN deposit received',
+              body: `₦${amountAsset.toLocaleString('en-NG')} has been credited to your wallet via Celo cNGN.`,
+            },
+          }),
+        ]);
+      } else {
+        await this.prisma.$transaction([
+          this.prisma.celoTransfer.create({
+            data: {
+              userId: owner.userId,
+              direction: 'DEPOSIT',
+              txHash,
+              logIndex,
+              toAddress: owner.address,
+              asset: 'USDC',
+              amountAsset,
+              amountNgn: 0,
+              status: 'COMPLETED',
+            },
+          }),
+          this.prisma.wallet.update({
+            where: { userId: owner.userId },
+            data: { usdcBalance: { increment: amountAsset } },
+          }),
+          this.prisma.transaction.create({
+            data: {
+              userId: owner.userId,
+              type: 'DEPOSIT',
+              amount: amountAsset,
+              status: 'COMPLETED',
+              reference: `USDC-${txHash.slice(0, 12)}-${logIndex}`,
+              metadata: {
+                rail: 'CELO_USDC',
+                asset: 'USDC',
+                amountUsdc: amountAsset,
+                txHash,
+                logIndex,
+                chainId,
+              },
+            },
+          }),
+          this.prisma.notification.create({
+            data: {
+              userId: owner.userId,
+              title: 'USDC received on Celo',
+              body: `${amountAsset.toLocaleString('en-US', { maximumFractionDigits: 6 })} USDC has been credited to your USDC balance on Celo.`,
+            },
+          }),
+        ]);
+      }
+    }
+
+    await this.prisma.celoCursor.upsert({
+      where: { id: cursorId },
+      create: { id: cursorId, lastBlock: confirmedBlock },
+      update: { lastBlock: confirmedBlock },
+    });
+  }
+
   async scanDeposits() {
     if (this.scanning) return;
     this.scanning = true;
@@ -253,73 +484,27 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
       const confirmedBlock = latest - 10;
       if (confirmedBlock <= 0) return;
 
-      const cursor = await this.prisma.celoCursor.findUnique({ where: { id: 'cngn' } });
-      const fromBlock = cursor ? cursor.lastBlock + 1 : Math.max(0, confirmedBlock - 500);
-      if (fromBlock > confirmedBlock) return;
+      await this.scanTokenDeposits(
+        provider,
+        byAddr,
+        confirmedBlock,
+        cfg.chainId,
+        'CNGN',
+        cfg.cngnAddress,
+        'cngn',
+      ).catch(() => {});
 
-      const token = new ethers.Contract(cfg.cngnAddress, ERC20_ABI, provider);
-      const decimals = Number(await token.decimals());
-      const filter = token.filters.Transfer();
-      const logs = await token.queryFilter(filter, fromBlock, confirmedBlock);
-
-      for (const log of logs) {
-        const parsed = token.interface.parseLog(log);
-        if (!parsed) continue;
-        const to = String(parsed.args[1]).toLowerCase();
-        const owner = byAddr.get(to);
-        if (!owner) continue;
-
-        const amountNgn = Number(ethers.formatUnits(parsed.args[2], decimals));
-        if (!(amountNgn > 0)) continue;
-
-        const txHash = log.transactionHash;
-        const logIndex = log.index;
-        const existing = await this.prisma.celoTransfer.findUnique({
-          where: { txHash_logIndex: { txHash, logIndex } },
-        });
-        if (existing) continue;
-
-        await this.prisma.$transaction([
-          this.prisma.celoTransfer.create({
-            data: {
-              userId: owner.userId,
-              direction: 'DEPOSIT',
-              txHash,
-              logIndex,
-              toAddress: owner.address,
-              amountNgn,
-              status: 'COMPLETED',
-            },
-          }),
-          this.prisma.wallet.update({
-            where: { userId: owner.userId },
-            data: { available: { increment: amountNgn } },
-          }),
-          this.prisma.transaction.create({
-            data: {
-              userId: owner.userId,
-              type: 'DEPOSIT',
-              amount: amountNgn,
-              status: 'COMPLETED',
-              reference: `CNGN-${txHash.slice(0, 12)}-${logIndex}`,
-              metadata: { rail: 'CELO_CNGN', txHash, logIndex, chainId: cfg.chainId },
-            },
-          }),
-          this.prisma.notification.create({
-            data: {
-              userId: owner.userId,
-              title: 'cNGN deposit received',
-              body: `₦${amountNgn.toLocaleString('en-NG')} has been credited to your wallet via Celo cNGN.`,
-            },
-          }),
-        ]);
+      if (cfg.usdcAddress) {
+        await this.scanTokenDeposits(
+          provider,
+          byAddr,
+          confirmedBlock,
+          cfg.chainId,
+          'USDC',
+          cfg.usdcAddress,
+          'usdc',
+        ).catch(() => {});
       }
-
-      await this.prisma.celoCursor.upsert({
-        where: { id: 'cngn' },
-        create: { id: 'cngn', lastBlock: confirmedBlock },
-        update: { lastBlock: confirmedBlock },
-      });
     } finally {
       this.scanning = false;
     }

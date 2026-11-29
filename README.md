@@ -1,25 +1,29 @@
-# AJO ComFi — Autonomous Ajo Circles & Celo `USD₮ ↔ cNGN` Settlement Corridor
+# AJO ComFi — Community Finance, Rotating Savings & Celo Stablecoin Corridor
 
-**AJO ComFi** is a micro-finance rotating savings (Ajo / Esusu / ROSCA) web application and autonomous Celo settlement agent built for Nigerian savers, market traders, and diaspora contributors.
+**AJO ComFi** is a community finance and rotating savings (**Ajo / Esusu / ROSCA**) web application and autonomous Celo Mainnet (`Chain ID 42220`) settlement agent built for Nigerian savers, market cooperatives, and diaspora contributors.
 
-Members form structured savings circles, build an objective on-time **Ajo Score** (300–850), fund and withdraw in **cNGN on Celo Mainnet (`Chain ID 42220`)**, quote live **`USD₮ ↔ cNGN`** liquidity on **Textile FX**, and route on-chain payouts with **ERC-8021 transaction attribution** and **ERC-8004 agent discovery**.
+Members manage Nigerian Naira (**NGN**) and **USDC on Celo** side-by-side in one unified wallet, receive **USDC** under **Add money**, convert USDC to Naira on their own schedule with **6-digit PIN** confirmation, deposit and withdraw **cNGN** on Celo Mainnet, participate in automated **Ajo savings circles**, build an objective **Ajo Score (0–1000)**, quote live **`USD₮ ↔ cNGN`** liquidity via **Textile FX**, and route on-chain payouts with **ERC-8021 transaction attribution** and **ERC-8004 agent discovery**.
 
 ---
 
-## Hackathon Track Alignment (`Agents Open for Business`)
+## Core Capabilities & Hackathon Alignment
 
-| Requirement | Implementation | Code / Endpoint |
+| Area | Implementation | Key Files / Endpoints |
 | :--- | :--- | :--- |
-| **Stablecoin Corridors (Textile FX)** | Live `USD₮ ↔ cNGN` RFQ preview & ticker integration on Celo Mainnet (`42220`) | `src/celo/textile.service.ts`, `GET /celo/fx/rate`, `POST /celo/fx/quote` |
-| **Celo Mainnet (`42220`) `cNGN` Rail** | Separate **Add money → Celo cNGN** (HD deposit addresses + 10-block finality scanner) & **Withdraw → Celo cNGN** (`ERC-20` payouts) | `src/celo/celo.service.ts`, `GET /celo/deposit-address`, `POST /celo/withdraw` |
+| **Unified NGN + USDC Wallet** | Side-by-side **Available balance (NGN)** and **USDC balance (Celo)**, **Convert to Naira** beside **Withdraw**, **Receive USDC** under **Add money**, separated **Reserved/Pending** ledger rows, and **AJO Card · Coming soon** placeholder | `client/src/components/WalletSection.tsx`, `src/wallet/wallet.service.ts` |
+| **USDC on Celo (`42220`)** | Native Circle `USDC` (`0xcebA9300f2b948710d2653dD7B07f33A8B32118C`) 10-block finality scanning into `Wallet.usdcBalance` + member-controlled, PIN-confirmed `USDC → NGN` conversion into the AJO Naira wallet | `src/celo/celo.service.ts`, `src/celo/usdc-conversion.ts`, `POST /celo/usdc/quote`, `POST /celo/usdc/convert` |
+| **Celo Mainnet `cNGN` Rail** | Separate **Add money → Celo cNGN** (`CELO_MASTER_MNEMONIC` HD deposit addresses + 10-block finality scanner) & **Withdraw → Celo cNGN** (`ERC-20` payouts) | `src/celo/celo.service.ts`, `GET /celo/deposit-address`, `POST /celo/withdraw` |
+| **Textile FX Stablecoin Corridors** | Live `USD₮ ↔ cNGN` RFQ preview & ticker integration on Celo Mainnet (`42220`), plus live USDC-to-NGN pricing | `src/celo/textile.service.ts`, `GET /celo/fx/rate`, `POST /celo/fx/quote` |
 | **ERC-8021 Transaction Attribution** | Official `@celo/attribution-tags` (`toDataSuffix`) appended to outgoing `cNGN` calldata | `src/celo/celo.service.ts` (`CELO_BUILDER_TAG`) |
 | **ERC-8004 Agent Trust & Discovery** | Live EIP-8004 registration manifest, A2A agent card, and on-chain `IdentityRegistry` verification (`ownerOf` / `tokenURI`) | `src/celo/agent.service.ts`, `/.well-known/agent-registration.json`, `/.well-known/agent-card.json` |
-| **Autonomous Ajo Settlement Agent** | Monitors circle cycle completions, computes live `USD₮` equivalent pot value via Textile FX, and executes tagged `cNGN` payouts | `src/celo/agent.service.ts`, `src/communities/contribution.service.ts`, `POST /celo/agent/evaluate` |
+| **Ajo Circles & Automated Payouts** | Public/private circles, random or admin payout draws, `SegmentedRing` cycle tracking, atomic pot payouts, message board, and objective **Ajo Score** (`0–1000`) | `src/communities/`, `src/score.service.ts` |
+| **Security & Controls** | Email OTP registration & PIN reset, JWT auth, scrypt-hashed 6-digit PIN (`PinGuard`), 3-tier Lagos UTC+1 KYC limits, and `LENDING_ENABLED=false` MVP gate | `src/auth/`, `src/pin.guard.ts`, `src/kyc/limits.ts`, `src/lending/` |
 
 ---
 
 ## Celo Mainnet (`42220`) Verified Contracts
 
+- **`USDC` (Circle Native USDC on Celo)**: `0xcebA9300f2b948710d2653dD7B07f33A8B32118C`
 - **`cNGN` (Compliant Naira Stablecoin)**: `0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f`
 - **`USD₮` (Tether on Celo)**: `0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e`
 - **Textile FX `LimitOrderReactor`**: `0xa9AA0a64769cBed4d3B1Ceb4Df01CdE915C235b3`
@@ -30,15 +34,14 @@ Members form structured savings circles, build an objective on-time **Ajo Score*
 
 ---
 
-## Architecture Overview
+## Deployment Checklist
 
-- **Backend**: NestJS + TypeScript (`src/`) with Prisma (`prisma/schema.prisma`, plus an automatic in-memory store fallback when `DATABASE_URL` is omitted for ephemeral previews).
-- **Frontend**: React 19 + Vite + Tailwind CSS (`client/`), bundled and served together on port `3000`.
-- **Auth & Security**: Email OTP verification (`/auth/send-otp`, `/auth/verify-otp`), JWT sessions, scrypt-hashed 6-digit transaction PIN (`PinGuard`), KYC tier single/daily limits (`src/kyc/limits.ts`), and zero private keys exposed in the frontend.
-- **Corridor UX**:
-  - **Add money → Celo cNGN**: Shows dedicated HD `0x` deposit address + live **Textile FX (`USD₮ → cNGN`)** quote preview calculator and one-click Textile FX Celo swap link.
-  - **Withdraw → Celo cNGN**: Sends `cNGN` on Celo Mainnet with ERC-8021 attribution suffix and shows live `USD₮` equivalent via Textile FX.
-  - **Wallet → AJO Settlement & FX Agent**: Displays ERC-8004 identity status (`8004scan.io` verification), ERC-8021 attribution tag status, live Textile FX rate/liquidity, **"Run Corridor & Circle Check"**, and settlement log with Celoscan links.
+Set these environment variables on your production host before submitting or promoting live traffic:
+
+- **Database & Auth**: `DATABASE_URL` (PostgreSQL — run `npx prisma db push` after connecting), `JWT_SECRET`, `PUBLIC_APP_URL`
+- **Email OTP**: `RESEND_API_KEY`, `RESEND_FROM`
+- **Celo Mainnet (`42220`)**: `CELO_ENABLED=true`, `CELO_CHAIN_ID=42220`, `CELO_RPC_URL=https://forno.celo.org`, `CELO_CNGN_ADDRESS=0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f`, `CELO_USDC_ADDRESS=0xcebA9300f2b948710d2653dD7B07f33A8B32118C`, `CELO_MASTER_MNEMONIC`, `CELO_TREASURY_PRIVATE_KEY` (funded with CELO gas + cNGN), `CELO_BUILDER_TAG`, `CELO_ERC8004_AGENT_ID`, `CELO_AGENT_WALLET`
+- **Feature Gate**: `LENDING_ENABLED=false` (kept off for MVP)
 
 ---
 
@@ -49,22 +52,15 @@ Members form structured savings circles, build an objective on-time **Ajo Score*
    cp .env.example .env
    npm install
    ```
-   Configure `CELO_BUILDER_TAG`, `CELO_MASTER_MNEMONIC`, `CELO_TREASURY_PRIVATE_KEY`, and `CELO_ERC8004_AGENT_ID` in `.env` (never commit secrets).
 
-2. **Typecheck & build**:
+2. **Typecheck, test & build**:
    ```bash
    npx prisma generate
+   npx tsx --test src/celo/usdc-conversion.test.ts
    npm run build
    ```
 
-3. **Run in development / production**:
+3. **Run on port 3000**:
    ```bash
-   npm run dev   # starts backend + Vite frontend on http://localhost:3000
+   npm run dev
    ```
-
-4. **Verify Celo & Agent endpoints**:
-   - `GET /.well-known/agent-registration.json`
-   - `GET /.well-known/agent-card.json`
-   - `GET /celo/fx/rate`
-   - `POST /celo/fx/quote` with `{"direction":"USDT_TO_CNGN","amount":10}`
-   - `GET /celo/agent/status`

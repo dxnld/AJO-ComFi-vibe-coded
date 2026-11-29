@@ -233,7 +233,7 @@ export class CeloAgentService {
       name: 'AJO ComFi Settlement & FX Agent',
       description:
         'Autonomous Ajo/Esusu rotating savings coordinator and Textile FX (USDT <-> cNGN) settlement agent on Celo Mainnet.',
-      image: `${origin}/favicon.ico`,
+      image: `${origin}/assets/aistudio/IMG_20261004_143711_e1ec58e6.jpg`,
       services: [
         { name: 'web', endpoint: origin },
         {

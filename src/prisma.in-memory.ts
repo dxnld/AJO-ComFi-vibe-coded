@@ -187,7 +187,16 @@ export function createInMemoryPrisma(): any {
         available: 0,
         pending: 0,
         escrow: 0,
+        usdcBalance: 0,
         updatedAt: new Date(),
+        ...base,
+        ...data,
+      };
+    }
+    if (model === 'celoTransfer') {
+      return {
+        asset: 'CNGN',
+        amountAsset: null,
         ...base,
         ...data,
       };

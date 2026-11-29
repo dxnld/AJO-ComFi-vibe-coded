@@ -33,11 +33,15 @@ async function bootstrap() {
   );
 
   const clientDist = join(process.cwd(), 'client', 'dist');
+  const publicDir = join(process.cwd(), 'public');
   const distIndex = join(clientDist, 'index.html');
   const rootIndex = join(process.cwd(), 'index.html');
 
   if (existsSync(clientDist)) {
     app.useStaticAssets(clientDist);
+  }
+  if (existsSync(publicDir)) {
+    app.useStaticAssets(publicDir);
   }
 
   const expressApp = app.getHttpAdapter().getInstance();

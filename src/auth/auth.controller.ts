@@ -76,7 +76,7 @@ class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
-  @Matches(/^\+?[0-9]{10,15}$/, {
+  @Matches(/^$|^\+?[0-9]{10,15}$/, {
     message: 'Phone must be 10-15 digits (e.g. +2348012345678)',
   })
   phone?: string;

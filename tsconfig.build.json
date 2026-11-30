@@ -6,6 +6,8 @@
     "dist",
     "client",
     "vite.config.ts",
+    "neon.ts",
+    "hello.ts",
     "**/*spec.ts"
   ]
 }

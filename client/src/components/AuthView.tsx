@@ -37,6 +37,7 @@ export const AuthView: React.FC<Props> = ({
   const [displayName, setDisplayName] = useState('');
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+  const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
   const [resendSec, setResendSec] = useState(0);
   const [pin, setPin] = useState('');
@@ -59,6 +60,7 @@ export const AuthView: React.FC<Props> = ({
   const resetAuth = (nextView: typeof view) => {
     setOtpDigits(['', '', '', '', '', '']);
     setDevOtpHint(null);
+    setOtpSent(false);
     setOtpVerified(false);
     setPin('');
     setView(nextView);
@@ -79,6 +81,8 @@ export const AuthView: React.FC<Props> = ({
         },
       );
       setDevOtpHint(res.demoCode || null);
+      setOtpSent(true);
+      setOtpVerified(false);
       setResendSec(60);
       setOtpDigits(['', '', '', '', '', '']);
       if (nextStep) setView(nextStep);
@@ -590,28 +594,48 @@ export const AuthView: React.FC<Props> = ({
                   type="email"
                   disabled={otpVerified}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (otpSent) setOtpSent(false);
+                  }}
                   placeholder="you@example.com"
-                  className="flex-1 min-h-[46px] rounded-xl surface-card px-3.5 text-sm outline-none"
+                  className="flex-1 min-h-[46px] rounded-xl surface-card px-3.5 text-sm outline-none disabled:opacity-60"
                 />
                 {!otpVerified && (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || (otpSent && resendSec > 0)}
                     onClick={() => handleSendOtp()}
-                    className="btn-primary min-h-[46px] rounded-xl px-4 text-xs font-semibold shrink-0"
+                    className="btn-primary min-h-[46px] rounded-xl px-4 text-xs font-semibold shrink-0 disabled:opacity-50"
                   >
-                    Send OTP
+                    {busy
+                      ? 'Sending...'
+                      : otpSent && resendSec > 0
+                        ? `0:${String(resendSec).padStart(2, '0')}`
+                        : otpSent
+                          ? 'Resend'
+                          : 'Send code'}
                   </button>
                 )}
               </div>
+              {otpVerified && (
+                <p className="mt-1.5 text-xs font-semibold text-emerald-400 inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Email verified
+                </p>
+              )}
             </div>
 
-            {!otpVerified && devOtpHint !== null && (
+            {!otpVerified && otpSent && (
               <div className="space-y-2">
-                <p className="text-xs text-[var(--c-lilac)] num">
-                  Preview code: {devOtpHint}
-                </p>
+                <label className="block text-xs font-medium text-[var(--c-muted)]">
+                  6-digit verification code
+                </label>
+                {devOtpHint && (
+                  <p className="text-xs text-[var(--c-lilac)] num">
+                    Preview code: {devOtpHint}
+                  </p>
+                )}
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -626,18 +650,21 @@ export const AuthView: React.FC<Props> = ({
                         ),
                       )
                     }
-                    placeholder="6-digit code"
-                    className="flex-1 min-h-[46px] rounded-xl surface-card px-3.5 text-sm num"
+                    placeholder="Enter 6-digit code"
+                    className="flex-1 min-h-[46px] rounded-xl surface-card px-3.5 text-sm num tracking-[0.2em] outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
                   />
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || otpDigits.join('').length !== 6}
                     onClick={() => handleVerifyOtp()}
-                    className="btn-primary min-h-[46px] rounded-xl px-4 text-xs font-semibold"
+                    className="btn-primary min-h-[46px] rounded-xl px-4 text-xs font-semibold disabled:opacity-50"
                   >
-                    Verify
+                    {busy ? 'Verifying...' : 'Verify'}
                   </button>
                 </div>
+                <p className="text-[11px] text-[var(--c-muted)]">
+                  Check your inbox or spam folder for the 6-digit code.
+                </p>
               </div>
             )}
 
@@ -645,22 +672,32 @@ export const AuthView: React.FC<Props> = ({
               <label className="block text-xs font-medium text-[var(--c-muted)] mb-1.5">
                 New 6-digit PIN
               </label>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                required
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                placeholder="6 digits"
-                className="w-full min-h-[46px] rounded-xl surface-card px-3.5 text-sm num tracking-[0.2em]"
-              />
+              <div className="relative">
+                <input
+                  type={showPin ? 'text' : 'password'}
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                  placeholder="6 digits"
+                  className="w-full min-h-[46px] rounded-xl surface-card px-3.5 pr-11 text-sm num tracking-[0.2em] outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPin((s) => !s)}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[var(--c-muted)]"
+                  aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                >
+                  {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button
               type="submit"
-              disabled={busy}
-              className="btn-primary w-full min-h-[48px] rounded-xl text-sm font-semibold"
+              disabled={busy || !otpVerified || pin.length !== 6}
+              className="btn-primary w-full min-h-[48px] rounded-xl text-sm font-semibold disabled:opacity-50"
             >
               {busy ? 'Resetting...' : 'Reset PIN'}
             </button>

@@ -19,8 +19,9 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
   private useInMemory = false;
 
   constructor() {
-    super();
-    if (!process.env.DATABASE_URL) {
+    const dbUrl = process.env.DATABASE_URL;
+    super(dbUrl ? { datasources: { db: { url: dbUrl } } } : undefined);
+    if (!dbUrl) {
       console.warn('[AJO ComFi] DATABASE_URL not set — running with in-memory store');
       this.useInMemory = true;
       attachInMemoryDelegates(this);

@@ -211,6 +211,13 @@ export class AuthService {
     email?: string,
     phone?: string,
   ) {
+    const currentUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+    if (!currentUser) {
+      throw new UnauthorizedException('User not found');
+    }
+
     const data: Record<string, any> = {};
     if (displayName && displayName.trim().length >= 2) {
       data.displayName = displayName.trim();
@@ -230,6 +237,22 @@ export class AuthService {
     if (phone !== undefined) {
       const cleanPhone = phone.trim();
       if (cleanPhone) {
+        if (cleanPhone !== (currentUser.phone || '')) {
+          const recentCutoff = new Date(Date.now() - 15 * 60 * 1000);
+          const verifiedOtp = await this.prisma.otp.findFirst({
+            where: {
+              phone: cleanPhone,
+              verified: true,
+              createdAt: { gte: recentCutoff },
+            },
+            orderBy: { createdAt: 'desc' },
+          });
+          if (!verifiedOtp) {
+            throw new BadRequestException(
+              'Verify your phone number with the 6-digit code first.',
+            );
+          }
+        }
         const conflict = await this.prisma.user.findFirst({
           where: { phone: cleanPhone, id: { not: userId } },
         });

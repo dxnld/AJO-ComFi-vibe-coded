@@ -1,3 +1,4 @@
+import './neon/neon.env';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -41,6 +42,8 @@ import { CeloController } from './celo/celo.controller';
 import { CeloService } from './celo/celo.service';
 import { TextileService } from './celo/textile.service';
 import { CeloAgentService, WellKnownAgentController } from './celo/agent.service';
+import { NeonController } from './neon/neon.controller';
+import { NeonService } from './neon/neon.service';
 
 const RUNTIME_JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('hex');
 
@@ -48,6 +51,7 @@ const RUNTIME_JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('h
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: ['.env.local', '.env'],
     }),
 
     JwtModule.register({
@@ -76,6 +80,7 @@ const RUNTIME_JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('h
     LendingController,
     CeloController,
     WellKnownAgentController,
+    NeonController,
   ],
 
   providers: [
@@ -92,6 +97,7 @@ const RUNTIME_JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('h
     CeloService,
     TextileService,
     CeloAgentService,
+    NeonService,
   ],
 })
 export class AppModule {}

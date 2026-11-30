@@ -154,6 +154,17 @@ export interface KycInfo {
   remainingToday: { withdrawal: number; transfer: number };
   nextTier: number | null;
   testMode?: boolean;
+  verification?: {
+    emailVerified: boolean;
+    phoneVerified: boolean;
+    bvnVerified: boolean;
+    bvnLast4: string | null;
+    bvnVerifiedAt: string | null;
+    ninVerified: boolean;
+    ninLast4: string | null;
+    ninVerifiedAt: string | null;
+    provider: string | null;
+  };
 }
 
 export interface NotificationItem {

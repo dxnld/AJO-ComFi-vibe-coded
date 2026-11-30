@@ -3,7 +3,9 @@ client/node_modules/
 dist/
 client/dist/
 .env
+.env.local
 *.log
 *.tsbuildinfo
 .playwright-cli/
 .aistudio/
+.neon

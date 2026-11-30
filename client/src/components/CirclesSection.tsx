@@ -21,6 +21,10 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-react';
+import {
+  createRealtimeClient,
+  type SealedLiveQuery,
+} from '@neon/realtime/client';
 import { apiCall, naira, shortDate } from '../api';
 import {
   CircleMessage,
@@ -548,6 +552,90 @@ export const CircleDetailView: React.FC<{
     setMenuOpen(false);
     void loadAll();
   }, [communityId]);
+
+  useEffect(() => {
+    if (subView !== 'chat' || (!circle?.isMember && !circle?.isOwner)) return;
+
+    let cancelled = false;
+    let client: ReturnType<typeof createRealtimeClient> | null = null;
+    let sub: { unsubscribe: () => void; renew: (q: SealedLiveQuery<any>) => Promise<void> } | null = null;
+    let renewTimer: number | undefined;
+
+    type LiveMsgRow = {
+      id: string;
+      communityId: string;
+      userId: string;
+      content: string;
+      createdAt: string | Date;
+      username: string;
+      displayName: string;
+    };
+
+    const scheduleRenew = (expiresAt: number) => {
+      const delay = Math.max(10_000, expiresAt - Date.now() - 15_000);
+      window.clearTimeout(renewTimer);
+      renewTimer = window.setTimeout(async () => {
+        if (cancelled || !sub) return;
+        try {
+          const fresh = await apiCall<{
+            realtimeUrl: string | null;
+            sealedQuery: SealedLiveQuery<LiveMsgRow>;
+          }>(`/realtime/circles/${communityId}/seal`, { method: 'POST' });
+          if (!cancelled && fresh.sealedQuery) {
+            await sub.renew(fresh.sealedQuery);
+            scheduleRenew(fresh.sealedQuery.expiresAt);
+          }
+        } catch {
+          // Graceful fallback to manual/HTTP refresh
+        }
+      }, delay);
+    };
+
+    (async () => {
+      try {
+        const res = await apiCall<{
+          realtimeUrl: string | null;
+          sealedQuery: SealedLiveQuery<LiveMsgRow>;
+        }>(`/realtime/circles/${communityId}/seal`, { method: 'POST' });
+        if (cancelled || !res.realtimeUrl || !res.sealedQuery) return;
+
+        client = createRealtimeClient({ url: res.realtimeUrl });
+        const subscription = client.subscribe<LiveMsgRow>(res.sealedQuery);
+        sub = subscription;
+
+        subscription.onChange((snapshot) => {
+          if (cancelled || !snapshot.data) return;
+          setMessages(
+            snapshot.data.map((r) => ({
+              id: r.id,
+              communityId: r.communityId,
+              userId: r.userId,
+              content: r.content,
+              createdAt:
+                r.createdAt instanceof Date
+                  ? r.createdAt.toISOString()
+                  : String(r.createdAt),
+              user: {
+                username: r.username,
+                displayName: r.displayName,
+              },
+            })),
+          );
+        });
+
+        scheduleRenew(res.sealedQuery.expiresAt);
+      } catch {
+        // Fallback silently to standard HTTP fetch
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(renewTimer);
+      sub?.unsubscribe();
+      client?.close();
+    };
+  }, [subView, communityId, circle?.isMember, circle?.isOwner]);
 
   const handleJoin = async () => {
     try {

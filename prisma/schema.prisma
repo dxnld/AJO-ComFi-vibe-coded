@@ -88,6 +88,13 @@ model User {
   pinLockedUntil DateTime?
   ajoScore       Int        @default(500)
   kycTier        KycTier    @default(TIER0)
+  bvnLast4       String?
+  bvnHash        String?    @unique
+  bvnVerifiedAt  DateTime?
+  ninLast4       String?
+  ninHash        String?    @unique
+  ninVerifiedAt  DateTime?
+  kycProvider    String?
   status         UserStatus @default(ACTIVE)
   createdAt      DateTime   @default(now())
 

@@ -1,3 +1,4 @@
+import './neon/neon.env';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -18,7 +19,7 @@ async function bootstrap() {
   );
 
   const corsOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+    ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean)
     : false;
   app.enableCors({
     origin: corsOrigins,

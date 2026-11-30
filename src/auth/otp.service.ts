@@ -60,14 +60,20 @@ export class OtpService {
             Authorization: `Bearer ${resendKey}`,
           },
           body: JSON.stringify({
-            from: process.env.RESEND_FROM || 'AJO ComFi <noreply@ajocomfi.app>',
+            from: process.env.RESEND_FROM || 'AJO ComFi <onboarding@resend.dev>',
             to: [key],
             subject: 'Your AJO ComFi verification code',
+            html: `<p>Your AJO ComFi verification code is <strong>${code}</strong>.</p><p>It is valid for 5 minutes.</p>`,
             text: `Your AJO ComFi verification code is ${code}. Valid for 5 minutes.`,
           }),
         });
         if (!res.ok) {
-          throw new BadRequestException('Failed to send OTP email');
+          const errBody = (await res.json().catch(() => null)) as
+            | { message?: string }
+            | null;
+          throw new BadRequestException(
+            errBody?.message || 'Failed to send OTP email',
+          );
         }
         return { sent: true, channel: 'email' };
       }
@@ -89,7 +95,12 @@ export class OtpService {
         }),
       });
       if (!res.ok) {
-        throw new BadRequestException('Failed to send OTP SMS');
+        const errBody = (await res.json().catch(() => null)) as
+          | { message?: string }
+          | null;
+        throw new BadRequestException(
+          errBody?.message || 'Failed to send OTP SMS',
+        );
       }
       return { sent: true, channel: 'phone' };
     }

@@ -25,6 +25,8 @@ import {
   BankAccount,
   CeloStatus,
   CommunitySummary,
+  PaystackBankItem,
+  PaystackStatus,
   ReceiptData,
   ReviewData,
   TabName,
@@ -491,7 +493,49 @@ export const FundPage: React.FC<{
 }> = ({ user, wallet, celoStatus, onBack, onNavigate, onRefresh, onNotify }) => {
   const [amount, setAmount] = useState('20000');
   const [method, setMethod] = useState<'bank' | 'card' | 'celo' | 'usdc'>('bank');
+  const [paystackStatus, setPaystackStatus] = useState<PaystackStatus | null>(
+    null,
+  );
+  const [checkout, setCheckout] = useState<{
+    reference: string;
+    authorizationUrl: string;
+    amount: number;
+    mode: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+
+  useEffect(() => {
+    apiCall<PaystackStatus>('/wallet/paystack/status')
+      .then(setPaystackStatus)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!checkout) return;
+    let active = true;
+    const timer = window.setInterval(async () => {
+      try {
+        const txs = await apiCall<Transaction[]>(
+          `/wallet/${user.id}/transactions`,
+        );
+        const match = txs.find((t) => t.reference === checkout.reference);
+        if (active && match && match.status === 'COMPLETED') {
+          window.clearInterval(timer);
+          await onRefresh();
+          setCheckout(null);
+          onNotify(`Added ${naira(checkout.amount)} to wallet`);
+          onBack();
+        }
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 4000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [checkout?.reference, user.id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -500,17 +544,59 @@ export const FundPage: React.FC<{
     if (!(num >= 100)) return onNotify('Minimum amount is ₦100', true);
     setBusy(true);
     try {
-      const res = await apiCall(`/wallet/${user.id}/fund`, {
-        method: 'POST',
-        body: JSON.stringify({ amount: num }),
-      });
+      if (paystackStatus?.configured !== false) {
+        const res = await apiCall<{
+          reference: string;
+          authorizationUrl: string;
+          amount: number;
+          mode: string;
+        }>(`/wallet/${user.id}/fund/initialize`, {
+          method: 'POST',
+          body: JSON.stringify({ amount: num, method }),
+        });
+        setCheckout({
+          reference: res.reference,
+          authorizationUrl: res.authorizationUrl,
+          amount: res.amount,
+          mode: res.mode,
+        });
+        onRefresh().catch(() => {});
+        onNotify('Paystack checkout ready. Complete payment and verify.');
+      } else {
+        const res = await apiCall(`/wallet/${user.id}/fund`, {
+          method: 'POST',
+          body: JSON.stringify({ amount: num }),
+        });
+        await onRefresh();
+        onNotify(`Added ${naira(res.amount)} to wallet`);
+        onBack();
+      }
+    } catch (err: any) {
+      onNotify(err.message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyCheckout = async () => {
+    if (!checkout) return;
+    setVerifying(true);
+    try {
+      const res = await apiCall<{ amount: number; status: string }>(
+        `/wallet/${user.id}/fund/verify`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reference: checkout.reference }),
+        },
+      );
       await onRefresh();
+      setCheckout(null);
       onNotify(`Added ${naira(res.amount)} to wallet`);
       onBack();
     } catch (err: any) {
       onNotify(err.message, true);
     } finally {
-      setBusy(false);
+      setVerifying(false);
     }
   };
 
@@ -525,7 +611,14 @@ export const FundPage: React.FC<{
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <h1 className="font-display text-lg font-bold">Add money</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="font-display text-lg font-bold">Add money</h1>
+          {paystackStatus?.configured && paystackStatus.mode === 'TEST' && (
+            <span className="px-2 py-0.5 rounded-full surface-muted text-[10px] font-semibold text-[var(--c-lilac)]">
+              Paystack Test
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -535,7 +628,10 @@ export const FundPage: React.FC<{
         <div className="surface-card rounded-2xl divide-y divide-[var(--c-border)]">
           <button
             type="button"
-            onClick={() => setMethod('bank')}
+            onClick={() => {
+              setMethod('bank');
+              setCheckout(null);
+            }}
             className="w-full p-4 flex items-center justify-between gap-3 text-left first:rounded-t-2xl"
           >
             <div className="flex items-center gap-3">
@@ -545,7 +641,9 @@ export const FundPage: React.FC<{
               <div>
                 <div className="text-sm font-semibold">Bank transfer</div>
                 <div className="text-xs text-[var(--c-muted)]">
-                  Pay from any bank app (instant in test mode)
+                  {paystackStatus?.configured
+                    ? 'Pay from any bank app via Paystack'
+                    : 'Pay from any bank app'}
                 </div>
               </div>
             </div>
@@ -554,7 +652,10 @@ export const FundPage: React.FC<{
 
           <button
             type="button"
-            onClick={() => setMethod('card')}
+            onClick={() => {
+              setMethod('card');
+              setCheckout(null);
+            }}
             className={`w-full p-4 flex items-center justify-between gap-3 text-left ${
               celoStatus?.enabled ? '' : 'last:rounded-b-2xl'
             }`}
@@ -566,7 +667,9 @@ export const FundPage: React.FC<{
               <div>
                 <div className="text-sm font-semibold">Debit card</div>
                 <div className="text-xs text-[var(--c-muted)]">
-                  Visa, Mastercard or Verve (test mode)
+                  {paystackStatus?.configured
+                    ? 'Visa, Mastercard or Verve via Paystack'
+                    : 'Visa, Mastercard or Verve'}
                 </div>
               </div>
             </div>
@@ -629,6 +732,64 @@ export const FundPage: React.FC<{
           wallet={wallet}
           onConvert={onNavigate ? () => onNavigate('convert-usdc') : undefined}
         />
+      ) : checkout ? (
+        <div className="surface-card rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs text-[var(--c-muted)]">
+                Paystack checkout ready
+              </div>
+              <div className="font-display text-2xl font-extrabold num mt-0.5">
+                {naira(checkout.amount)}
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full surface-muted text-[11px] font-semibold text-[var(--c-lilac)]">
+              {checkout.mode === 'TEST' ? 'Test mode' : 'Live'}
+            </span>
+          </div>
+
+          <div className="surface-muted rounded-xl p-3 text-xs text-[var(--c-muted)] space-y-1">
+            <div>
+              Reference:{' '}
+              <span className="num text-[var(--c-text)] font-medium">
+                {checkout.reference}
+              </span>
+            </div>
+            <div>
+              1. Open Paystack checkout and complete your{' '}
+              {method === 'card' ? 'card' : 'bank'} payment.
+            </div>
+            <div>2. Come back here and click Verify payment to credit your wallet.</div>
+          </div>
+
+          <a
+            href={checkout.authorizationUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-primary w-full min-h-[48px] rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+          >
+            <CreditCard className="w-4 h-4" />
+            Open Paystack Checkout
+          </a>
+
+          <button
+            type="button"
+            disabled={verifying}
+            onClick={handleVerifyCheckout}
+            className="btn-lilac w-full min-h-[46px] rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+          >
+            <Check className="w-4 h-4" />
+            {verifying ? 'Verifying payment...' : "I've completed payment · Verify"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCheckout(null)}
+            className="w-full text-xs font-semibold text-[var(--c-muted)] hover:text-[var(--c-text)] py-1"
+          >
+            Change amount
+          </button>
+        </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -676,7 +837,7 @@ export const FundPage: React.FC<{
             className="btn-primary w-full min-h-[48px] rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            {busy ? 'Adding...' : 'Continue'}
+            {busy ? 'Starting Paystack...' : 'Continue to Paystack'}
           </button>
         </form>
       )}
@@ -907,13 +1068,13 @@ export const WithdrawPage: React.FC<{
 
   const handleWithdraw = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!bank) {
+    if (!bank || !bank.accountNumber) {
       return onNotify('Add your bank account first', true);
     }
     if (!(numAmount >= 500)) {
       return onNotify('Minimum withdrawal is ₦500', true);
     }
-    const maskedBank = `${bank.bankName} ····${bank.accountNumber.slice(-4)}`;
+    const maskedBank = `${bank.bankName || 'Bank'} ····${bank.accountNumber.slice(-4)}`;
     onReviewThenPin({
       screenTitle: 'Review withdrawal',
       summaryVerb: 'You are withdrawing',
@@ -1018,10 +1179,10 @@ export const WithdrawPage: React.FC<{
                 <Landmark className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                {bank ? (
+                {bank && bank.accountNumber ? (
                   <>
                     <div className="text-sm font-bold truncate">
-                      {bank.bankName} ····{bank.accountNumber.slice(-4)}
+                      {bank.bankName || 'Bank'} ····{bank.accountNumber.slice(-4)}
                     </div>
                     <div className="text-xs text-[var(--c-muted)] truncate">
                       {bank.accountName}
@@ -1121,15 +1282,72 @@ export const BankAccountPage: React.FC<{
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, bad?: boolean) => void;
 }> = ({ user, bank, onBack, onRefresh, onNotify }) => {
+  const [banks, setBanks] = useState<PaystackBankItem[]>([]);
+  const [bankCode, setBankCode] = useState(bank?.bankCode || '');
   const [bankName, setBankName] = useState(bank?.bankName || '');
   const [accountNumber, setAccountNumber] = useState(bank?.accountNumber || '');
   const [accountName, setAccountName] = useState(
-    bank?.accountName || user.displayName,
+    bank?.accountName || user.displayName || '',
   );
+  const [resolving, setResolving] = useState(false);
+  const [resolvedName, setResolvedName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    apiCall<PaystackBankItem[]>('/wallet/banks')
+      .then((list) => {
+        setBanks(list);
+        if (!bank?.bankCode && bank?.bankName) {
+          const match = list.find(
+            (b) => b.name.toLowerCase() === bank.bankName.toLowerCase(),
+          );
+          if (match) setBankCode(match.code);
+        }
+      })
+      .catch(() => {});
+  }, [bank?.bankCode, bank?.bankName]);
+
+  const handleBankSelect = (code: string) => {
+    setBankCode(code);
+    setResolvedName(null);
+    const selected = banks.find((b) => b.code === code);
+    if (selected) {
+      setBankName(selected.name);
+    }
+  };
+
+  const handleResolve = async () => {
+    if (!bankCode) return onNotify('Select your bank first', true);
+    if (!/^\d{10}$/.test(accountNumber.trim())) {
+      return onNotify('Enter a 10-digit account number first', true);
+    }
+    setResolving(true);
+    try {
+      const res = await apiCall<{ accountName: string }>(
+        '/wallet/banks/resolve',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            accountNumber: accountNumber.trim(),
+            bankCode,
+          }),
+        },
+      );
+      setAccountName(res.accountName);
+      setResolvedName(res.accountName);
+      onNotify(`Verified: ${res.accountName}`);
+    } catch (err: any) {
+      onNotify(err.message, true);
+    } finally {
+      setResolving(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!bankName.trim()) {
+      return onNotify('Select your bank', true);
+    }
     if (!/^\d{10}$/.test(accountNumber.trim())) {
       return onNotify('Account number must be 10 digits', true);
     }
@@ -1139,6 +1357,7 @@ export const BankAccountPage: React.FC<{
         method: 'PUT',
         body: JSON.stringify({
           bankName: bankName.trim(),
+          ...(bankCode ? { bankCode } : {}),
           accountNumber: accountNumber.trim(),
           accountName: accountName.trim(),
         }),
@@ -1167,40 +1386,79 @@ export const BankAccountPage: React.FC<{
         <div>
           <h1 className="font-display text-lg font-bold">Bank account</h1>
           <p className="text-xs text-[var(--c-muted)]">
-            Where your withdrawals are sent
+            Where your Paystack bank withdrawals are sent
           </p>
         </div>
       </div>
 
       <div>
-        <label className="block text-xs text-[var(--c-muted)] mb-1.5">
+        <label
+          htmlFor="bank-select"
+          className="block text-xs text-[var(--c-muted)] mb-1.5"
+        >
           Bank
         </label>
-        <input
-          type="text"
-          required
-          value={bankName}
-          onChange={(e) => setBankName(e.target.value)}
-          placeholder="e.g. GTBank"
-          className="w-full min-h-[48px] rounded-xl surface-card px-3.5 text-sm outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
-        />
+        {banks.length > 0 ? (
+          <select
+            id="bank-select"
+            required
+            value={bankCode}
+            onChange={(e) => handleBankSelect(e.target.value)}
+            className="w-full min-h-[48px] rounded-xl surface-card px-3.5 text-sm outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
+          >
+            <option value="">Select Nigerian bank</option>
+            {banks.map((b) => (
+              <option key={b.code} value={b.code}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            type="text"
+            required
+            value={bankName}
+            onChange={(e) => setBankName(e.target.value)}
+            placeholder="e.g. Guaranty Trust Bank"
+            className="w-full min-h-[48px] rounded-xl surface-card px-3.5 text-sm outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
+          />
+        )}
       </div>
 
       <div>
         <label className="block text-xs text-[var(--c-muted)] mb-1.5">
           Account number
         </label>
-        <input
-          type="text"
-          inputMode="numeric"
-          maxLength={10}
-          required
-          value={accountNumber}
-          onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ''))}
-          placeholder="0124584821"
-          className="w-full min-h-[48px] rounded-xl surface-card px-3.5 text-sm num outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
-        />
-        <p className="text-[11px] text-[var(--c-muted)] mt-1">10 digits</p>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={10}
+            required
+            value={accountNumber}
+            onChange={(e) => {
+              setAccountNumber(e.target.value.replace(/\D/g, ''));
+              setResolvedName(null);
+            }}
+            placeholder="0124584821"
+            className="flex-1 min-h-[48px] rounded-xl surface-card px-3.5 text-sm num outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
+          />
+          {bankCode && (
+            <button
+              type="button"
+              disabled={resolving || accountNumber.length !== 10}
+              onClick={handleResolve}
+              className="min-h-[48px] rounded-xl surface-card px-4 text-xs font-semibold hover:bg-[var(--c-surface-2)] shrink-0 disabled:opacity-50"
+            >
+              {resolving ? 'Checking...' : 'Verify name'}
+            </button>
+          )}
+        </div>
+        <p className="text-[11px] text-[var(--c-muted)] mt-1">
+          {bankCode === '001'
+            ? 'Test bank 001: enter 0000000000 and click Verify name'
+            : '10-digit NUBAN account number'}
+        </p>
       </div>
 
       <div>
@@ -1215,12 +1473,19 @@ export const BankAccountPage: React.FC<{
           placeholder={user.displayName}
           className="w-full min-h-[48px] rounded-xl surface-card px-3.5 text-sm outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
         />
+        {resolvedName && (
+          <p className="text-[11px] text-emerald-400 font-semibold mt-1">
+            Verified via Paystack: {resolvedName}
+          </p>
+        )}
       </div>
 
       <div className="surface-card rounded-2xl p-4 flex items-center gap-3">
         <Check className="w-4 h-4 text-[var(--c-lilac)] shrink-0" />
         <div>
-          <div className="text-xs font-bold uppercase">{accountName || user.displayName}</div>
+          <div className="text-xs font-bold uppercase">
+            {accountName || user.displayName}
+          </div>
           <div className="text-[11px] text-[var(--c-muted)]">
             Matches your profile name ({user.displayName})
           </div>
@@ -1244,16 +1509,70 @@ export const BankAccountPage: React.FC<{
 };
 
 export const TransactionsPage: React.FC<{
+  user: User;
   transactions: Transaction[];
   onBack: () => void;
+  onRefresh: () => Promise<void>;
   onOpenReceipt: (r: ReceiptData) => void;
-}> = ({ transactions, onBack, onOpenReceipt }) => {
+  onNotify: (msg: string, bad?: boolean) => void;
+}> = ({ user, transactions, onBack, onRefresh, onOpenReceipt, onNotify }) => {
   const [filter, setFilter] = useState<
     'all' | 'in' | 'out' | 'contrib' | 'payout'
   >('all');
   const [expandedId, setExpandedId] = useState<string | null>(
     transactions[0]?.id || null,
   );
+  const [checkingRef, setCheckingRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    onRefresh().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!expandedId && transactions[0]?.id) {
+      setExpandedId(transactions[0].id);
+    }
+  }, [transactions]);
+
+  const handleCheckPaystack = async (t: Transaction) => {
+    setCheckingRef(t.reference);
+    try {
+      if (t.type === 'DEPOSIT') {
+        const res = await apiCall<{ amount: number; status: string }>(
+          `/wallet/${user.id}/fund/verify`,
+          {
+            method: 'POST',
+            body: JSON.stringify({ reference: t.reference }),
+          },
+        );
+        await onRefresh();
+        onNotify(`Payment confirmed · added ${naira(res.amount)}`);
+      } else if (t.type === 'WITHDRAWAL') {
+        const res = await apiCall<{ status: string; amount: number }>(
+          `/wallet/${user.id}/withdraw/verify`,
+          {
+            method: 'POST',
+            body: JSON.stringify({ reference: t.reference }),
+          },
+        );
+        await onRefresh();
+        if (res.status === 'COMPLETED') {
+          onNotify(`Payout of ${naira(res.amount)} completed`);
+        } else if (res.status === 'FAILED' || res.status === 'REVERSED') {
+          onNotify(
+            `Payout ${res.status.toLowerCase()} · ${naira(res.amount)} refunded to wallet`,
+            true,
+          );
+        } else {
+          onNotify('Payout is still processing with Paystack');
+        }
+      }
+    } catch (err: any) {
+      onNotify(err.message, true);
+    } finally {
+      setCheckingRef(null);
+    }
+  };
 
   const filtered = transactions.filter((t) => {
     if (filter === 'all') return true;
@@ -1331,6 +1650,10 @@ export const TransactionsPage: React.FC<{
             const isContribOrPayout =
               t.type === 'CONTRIBUTION' || t.type === 'PAYOUT';
             const expanded = expandedId === t.id;
+            const pendingPaystack =
+              t.status === 'PENDING' &&
+              t.metadata?.rail === 'PAYSTACK' &&
+              (t.type === 'DEPOSIT' || t.type === 'WITHDRAWAL');
             return (
               <div key={t.id} className="p-4 space-y-2.5">
                 <button
@@ -1367,7 +1690,7 @@ export const TransactionsPage: React.FC<{
                 </button>
 
                 {expanded && (
-                  <div className="pl-12 pt-1 space-y-1 text-xs text-[var(--c-muted)]">
+                  <div className="pl-12 pt-1 space-y-1.5 text-xs text-[var(--c-muted)]">
                     <div>
                       Status:{' '}
                       <span className="text-[var(--c-text)] font-medium">
@@ -1377,13 +1700,29 @@ export const TransactionsPage: React.FC<{
                       </span>
                     </div>
                     <div className="num">Reference: {t.reference}</div>
-                    <button
-                      type="button"
-                      onClick={() => onOpenReceipt(receiptFromTx(t))}
-                      className="text-[var(--c-lilac)] font-semibold hover:underline pt-0.5"
-                    >
-                      View receipt
-                    </button>
+                    <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenReceipt(receiptFromTx(t))}
+                        className="text-[var(--c-lilac)] font-semibold hover:underline"
+                      >
+                        View receipt
+                      </button>
+                      {pendingPaystack && (
+                        <button
+                          type="button"
+                          disabled={checkingRef === t.reference}
+                          onClick={() => handleCheckPaystack(t)}
+                          className="btn-lilac rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                        >
+                          {checkingRef === t.reference
+                            ? 'Checking Paystack...'
+                            : t.type === 'DEPOSIT'
+                              ? 'Verify Paystack payment'
+                              : 'Check payout status'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

@@ -1335,12 +1335,12 @@ export const CircleDetailView: React.FC<{
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-full surface-muted flex items-center justify-center font-display text-xs font-bold shrink-0">
-                    {m.displayName.charAt(0).toUpperCase()}
+                    {(m.displayName || m.username || 'M').charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold truncate">
-                        {m.displayName}
+                        {m.displayName || m.username || 'Member'}
                       </span>
                       {m.userId === circle.ownerId && (
                         <span className="px-2 py-0.5 rounded-full border border-[var(--c-lilac)]/50 text-[var(--c-lilac)] text-[10px] font-semibold">
@@ -1677,10 +1677,12 @@ export const CircleDetailView: React.FC<{
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-9 h-9 rounded-full surface-muted flex items-center justify-center font-bold text-xs shrink-0">
-                            {m.displayName.charAt(0).toUpperCase()}
+                            {(m.displayName || m.username || 'M').charAt(0).toUpperCase()}
                           </div>
                           <span className="font-semibold truncate">
-                            {m.userId === user.id ? 'You (admin)' : m.displayName}
+                            {m.userId === user.id
+                              ? 'You (admin)'
+                              : m.displayName || m.username || 'Member'}
                           </span>
                         </div>
                         <span

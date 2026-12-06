@@ -143,8 +143,19 @@ export interface ContributionItem {
 
 export interface BankAccount {
   bankName: string;
+  bankCode?: string | null;
   accountNumber: string;
   accountName: string;
+}
+
+export interface PaystackStatus {
+  configured: boolean;
+  mode: 'TEST' | 'LIVE' | 'UNCONFIGURED';
+}
+
+export interface PaystackBankItem {
+  name: string;
+  code: string;
 }
 
 export interface KycInfo {

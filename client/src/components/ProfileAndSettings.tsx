@@ -86,7 +86,7 @@ export const AjoScoreView: React.FC<{
               >
                 <div>
                   <div className="font-semibold">
-                    {ev.event.replace(/_/g, ' ')}
+                    {(ev.event || 'EVENT').replace(/_/g, ' ')}
                   </div>
                   <div className="text-xs text-[var(--c-muted)]">
                     {shortDate(ev.createdAt)}
@@ -161,7 +161,9 @@ export const ProfileView: React.FC<{
   onNotify,
 }) => {
   const [editing, setEditing] = useState(false);
-  const [displayName, setDisplayName] = useState(user.displayName);
+  const [displayName, setDisplayName] = useState(
+    user.displayName || user.username || '',
+  );
   const [email, setEmail] = useState(user.email || '');
   const [phone, setPhone] = useState(user.phone || '');
   const [phoneOtpSent, setPhoneOtpSent] = useState(false);
@@ -180,12 +182,15 @@ export const ProfileView: React.FC<{
     return () => clearInterval(id);
   }, [phoneResendSec]);
 
-  const initials = user.displayName
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  const safeName = (user.displayName || user.username || 'Member').trim();
+  const initials =
+    safeName
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'M';
 
   const normalizePhoneForSave = (raw: string) => {
     const clean = raw.replace(/[\s-]/g, '');
@@ -313,7 +318,7 @@ export const ProfileView: React.FC<{
           type="button"
           onClick={() => {
             if (editing) {
-              setDisplayName(user.displayName);
+              setDisplayName(user.displayName || user.username || '');
               setEmail(user.email || '');
               setPhone(user.phone || '');
               resetPhoneOtpState();
@@ -332,7 +337,7 @@ export const ProfileView: React.FC<{
           {initials}
         </div>
         <h2 className="font-display text-xl font-bold mt-3">
-          {user.displayName}
+          {user.displayName || user.username || 'Member'}
         </h2>
         <p className="text-xs text-[var(--c-muted)] mt-0.5">@{user.username}</p>
       </div>
@@ -464,7 +469,9 @@ export const ProfileView: React.FC<{
           <div className="surface-card rounded-2xl px-4 divide-y divide-[var(--c-border)] text-sm">
             <div className="py-3.5 flex items-center justify-between gap-4">
               <span className="text-[var(--c-muted)]">Full name</span>
-              <span className="font-medium text-right">{user.displayName}</span>
+              <span className="font-medium text-right">
+                {user.displayName || user.username || 'Member'}
+              </span>
             </div>
             <div className="py-3.5 flex items-center justify-between gap-4">
               <span className="text-[var(--c-muted)]">Username</span>
@@ -554,8 +561,8 @@ export const ProfileView: React.FC<{
           >
             <span className="text-[var(--c-muted)]">Bank account</span>
             <span className="font-medium text-right inline-flex items-center gap-1">
-              {bank
-                ? `${bank.bankName} ····${bank.accountNumber.slice(-4)}`
+              {bank && bank.accountNumber
+                ? `${bank.bankName || 'Bank'} ····${bank.accountNumber.slice(-4)}`
                 : 'Add bank'}
               <ChevronRight className="w-4 h-4 text-[var(--c-muted)]" />
             </span>

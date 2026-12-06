@@ -8,7 +8,15 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { IsNumber, IsString, Max, Min, MinLength } from 'class-validator';
+import {
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+} from 'class-validator';
 import { WalletService } from './wallet.service';
 import { JwtAuthGuard } from '../auth/jwt.guard';
 import { PinGuard } from '../pin.guard';
@@ -30,10 +38,39 @@ class FundDto {
   amount!: number;
 }
 
+class PaystackInitDto {
+  @IsNumber()
+  @Min(100)
+  @Max(1000000)
+  amount!: number;
+
+  @IsOptional()
+  @IsIn(['bank', 'card'])
+  method?: 'bank' | 'card';
+}
+
+class PaystackVerifyDto {
+  @IsString()
+  @MinLength(4)
+  reference!: string;
+}
+
 function own(req: any, userId: string) {
   if (req.user?.sub !== userId) {
     throw new ForbiddenException('You can only access your own wallet');
   }
+}
+
+function requestOrigin(req: any): string {
+  const originHeader = String(req.headers?.origin || '').trim();
+  if (originHeader && /^https?:\/\//i.test(originHeader)) {
+    return originHeader;
+  }
+  const envUrl = String(process.env.PUBLIC_APP_URL || '').trim();
+  if (envUrl) return envUrl;
+  const proto = req.headers?.['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.headers?.host;
+  return host ? `${proto}://${host}` : 'http://localhost:3000';
 }
 
 @UseGuards(JwtAuthGuard)
@@ -55,6 +92,41 @@ export class WalletController {
   ) {
     own(req, userId);
     return this.wallet.fund(userId, d.amount);
+  }
+
+  @Post(':userId/fund/initialize')
+  initializeFund(
+    @Param('userId') userId: string,
+    @Body() d: PaystackInitDto,
+    @Req() req: any,
+  ) {
+    own(req, userId);
+    return this.wallet.initializePaystackDeposit(
+      userId,
+      d.amount,
+      d.method === 'card' ? 'card' : 'bank',
+      requestOrigin(req),
+    );
+  }
+
+  @Post(':userId/fund/verify')
+  verifyFund(
+    @Param('userId') userId: string,
+    @Body() d: PaystackVerifyDto,
+    @Req() req: any,
+  ) {
+    own(req, userId);
+    return this.wallet.verifyPaystackDeposit(d.reference, userId);
+  }
+
+  @Post(':userId/withdraw/verify')
+  verifyWithdraw(
+    @Param('userId') userId: string,
+    @Body() d: PaystackVerifyDto,
+    @Req() req: any,
+  ) {
+    own(req, userId);
+    return this.wallet.verifyPaystackWithdrawal(d.reference, userId);
   }
 
   @Get(':userId/transactions')

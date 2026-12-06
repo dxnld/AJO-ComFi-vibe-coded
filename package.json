@@ -2,14 +2,16 @@
   "name": "ajo-comfi-backend",
   "version": "1.0.0",
   "private": true,
+  "homepage": "https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app",
   "scripts": {
     "dev": "npm run build:frontend && nest build && node dist/main.js",
     "start:dev": "nest start --watch",
     "build:frontend": "vite build",
+    "build:backend": "nest build",
     "build": "prisma generate && npm run build:frontend && nest build",
     "start": "node dist/main.js",
     "postinstall": "prisma generate",
-    "test": "jest",
+    "test": "npm run build:backend && node --test dist/celo/usdc-conversion.test.js dist/celo/erc8004-and-attribution.test.js dist/wallet/paystack.utils.test.js dist/kyc/limits.test.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio"

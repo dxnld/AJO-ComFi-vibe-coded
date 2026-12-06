@@ -16,6 +16,8 @@ import { OtpService } from './auth/otp.service';
 import { WalletController } from './wallet/wallet.controller';
 import { WalletService } from './wallet/wallet.service';
 import { WithdrawController } from './wallet/withdraw.controller';
+import { PaystackController } from './wallet/paystack.controller';
+import { PaystackService } from './wallet/paystack.service';
 
 import { CommunityController } from './communities/community.controller';
 import { CommunityCreateController } from './communities/community-create.controller';
@@ -72,6 +74,7 @@ const RUNTIME_JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('h
     CommunityCreateController,
     AuthController,
     OtpController,
+    PaystackController,
     WalletController,
     CommunityController,
     MessageController,
@@ -88,6 +91,7 @@ const RUNTIME_JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('h
     PinGuard,
     AuthService,
     OtpService,
+    PaystackService,
     WalletService,
     CommunityService,
     MessageService,

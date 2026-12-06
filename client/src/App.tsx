@@ -104,7 +104,7 @@ function txLabel(t: Transaction): string {
     if (m.rail === 'CELO_CNGN') return 'cNGN withdrawal (Celo)';
     return m.bankName ? `Withdrawal to ${m.bankName}` : 'Bank withdrawal';
   }
-  return t.type.replace(/_/g, ' ');
+  return (t.type || 'TRANSACTION').replace(/_/g, ' ');
 }
 
 export const App: React.FC = () => {
@@ -140,6 +140,32 @@ export const App: React.FC = () => {
   const [reviewFor, setReviewFor] = useState<ReviewData | null>(null);
   const [pinFor, setPinFor] = useState<PinFlow | null>(null);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
+  const [pendingPaystackRef, setPendingPaystackRef] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('paystack_ref') || params.get('reference');
+  });
+
+  useEffect(() => {
+    if (!pendingPaystackRef || !user) return;
+    const ref = pendingPaystackRef;
+    setPendingPaystackRef(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('paystack_ref');
+    url.searchParams.delete('reference');
+    url.searchParams.delete('trxref');
+    window.history.replaceState({}, '', url.pathname + url.search);
+    apiCall<{ amount: number }>(`/wallet/${user.id}/fund/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ reference: ref }),
+    })
+      .then(async (res) => {
+        await refreshData(user);
+        notify(`Added ${naira(res.amount)} to wallet via Paystack`);
+      })
+      .catch((err: any) => {
+        notify(err.message, true);
+      });
+  }, [pendingPaystackRef, user?.id]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -209,7 +235,9 @@ export const App: React.FC = () => {
       apiCall<CeloStatus>('/celo/status').catch(() => null),
     ]);
 
-    setUser(meRes);
+    if (meRes && typeof meRes === 'object' && 'id' in meRes && meRes.id) {
+      setUser(meRes);
+    }
     setWallet(balRes);
     setTransactions(txRes);
     setMyCircles(mineRes);
@@ -309,10 +337,9 @@ export const App: React.FC = () => {
     });
   };
 
-  const firstName = user
-    ? user.displayName.split(/\s+/)[0] || user.username
-    : 'Member';
-  const initials = firstName.charAt(0).toUpperCase();
+  const rawName = (user?.displayName || user?.username || 'Member').trim();
+  const firstName = rawName.split(/\s+/)[0] || user?.username || 'Member';
+  const initials = (firstName.charAt(0) || 'M').toUpperCase();
 
   return (
     <>
@@ -619,8 +646,8 @@ export const App: React.FC = () => {
                   </h2>
                   {transactions.length === 0 ? (
                     <div className="surface-card rounded-2xl p-4 text-xs text-[var(--c-muted)]">
-                      No recent activity yet. Fund your wallet in test mode to
-                      get started.
+                      No recent activity yet. Add money to your wallet or join an
+                      Ajo circle to get started.
                     </div>
                   ) : (
                     <div className="surface-card rounded-2xl divide-y divide-[var(--c-border)]">
@@ -783,9 +810,12 @@ export const App: React.FC = () => {
 
             {tab === 'transactions' && (
               <TransactionsPage
+                user={user}
                 transactions={transactions}
                 onBack={goBack}
+                onRefresh={() => refreshData()}
                 onOpenReceipt={openReceipt}
+                onNotify={notify}
               />
             )}
 

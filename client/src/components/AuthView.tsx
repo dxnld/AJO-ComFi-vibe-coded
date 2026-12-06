@@ -161,6 +161,9 @@ export const AuthView: React.FC<Props> = ({
       );
       setAuthToken(res.accessToken);
       const user = res.user || (await apiCall<User>('/auth/me'));
+      if (!user || !user.id) {
+        throw new Error('Unexpected login response. Please try again.');
+      }
       onSuccess(user);
     } catch (e: any) {
       onNotify(e.message, true);
@@ -190,6 +193,9 @@ export const AuthView: React.FC<Props> = ({
       );
       setAuthToken(res.accessToken);
       const user = res.user || (await apiCall<User>('/auth/me'));
+      if (!user || !user.id) {
+        throw new Error('Unexpected registration response. Please try again.');
+      }
       onNotify('Welcome to AJO ComFi');
       onSuccess(user);
     } catch (e: any) {

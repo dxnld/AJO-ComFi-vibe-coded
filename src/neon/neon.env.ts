@@ -48,6 +48,7 @@ export function loadNeonEnvFiles(): void {
           existing === '' ||
           key === 'KYC_TEST_MODE' ||
           key === 'LENDING_ENABLED' ||
+          key === 'PAYSTACK_SECRET_KEY' ||
           (key === 'DATABASE_URL' &&
             isLocalhostDatabaseUrl(existing) &&
             !isLocalhostDatabaseUrl(val))

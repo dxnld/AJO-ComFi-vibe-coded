@@ -589,8 +589,8 @@ export const CeloWithdrawPanel: React.FC<{
                   <div className="min-w-0">
                     <div className="text-sm font-semibold">cNGN withdrawal</div>
                     <div className="text-xs text-[var(--c-muted)] num truncate">
-                      {shortDate(t.createdAt)} · {t.toAddress.slice(0, 6)}...
-                      {t.toAddress.slice(-4)}
+                      {shortDate(t.createdAt)} · {(t.toAddress || '').slice(0, 6)}...
+                      {(t.toAddress || '').slice(-4)}
                     </div>
                   </div>
                 </div>

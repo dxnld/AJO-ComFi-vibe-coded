@@ -232,8 +232,10 @@ model BankAccount {
   id            String   @id @default(uuid())
   userId        String   @unique
   bankName      String
+  bankCode      String?
   accountNumber String
   accountName   String
+  recipientCode String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }

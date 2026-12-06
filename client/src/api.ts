@@ -27,9 +27,11 @@ export async function apiCall<T = any>(
 
   const text = await res.text();
   let data: any = null;
+  let parseFailed = false;
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
+    parseFailed = true;
     data = { message: text };
   }
 
@@ -39,6 +41,10 @@ export async function apiCall<T = any>(
       ? rawMsg.join(', ')
       : rawMsg || `Request failed (${res.status})`;
     throw new Error(message);
+  }
+
+  if (parseFailed && text.trim()) {
+    throw new Error('Unexpected response from server. Please try again.');
   }
 
   return data as T;

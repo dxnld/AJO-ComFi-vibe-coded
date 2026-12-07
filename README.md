@@ -27,7 +27,7 @@ Members manage Nigerian Naira (**NGN**) and **USDC on Celo** side-by-side in one
 | **USDC on Celo (`42220`)** | Native Circle `USDC` (`0xcebA9300f2b948710d2653dD7B07f33A8B32118C`) 10-block finality scanning into `Wallet.usdcBalance` + member-controlled, PIN-confirmed `USDC → NGN` conversion into the AJO Naira wallet | `src/celo/celo.service.ts`, `src/celo/usdc-conversion.ts`, `POST /celo/usdc/quote`, `POST /celo/usdc/convert` |
 | **Celo Mainnet `cNGN` Rail** | Separate **Add money → Celo cNGN** (`CELO_MASTER_MNEMONIC` HD deposit addresses + 10-block finality scanner) & **Withdraw → Celo cNGN** (`ERC-20` payouts) | `src/celo/celo.service.ts`, `GET /celo/deposit-address`, `POST /celo/withdraw` |
 | **Textile FX Stablecoin Corridors** | Live `USD₮ ↔ cNGN` RFQ preview & ticker integration on Celo Mainnet (`42220`), plus live USDC-to-NGN pricing | `src/celo/textile.service.ts`, `GET /celo/fx/rate`, `POST /celo/fx/quote` |
-| **ERC-8021 Transaction Attribution** | Official `@celo/attribution-tags` (`toDataSuffix`) appended to outgoing `cNGN` calldata | `src/celo/celo.service.ts` (`CELO_BUILDER_TAG`) |
+| **ERC-8021 Transaction Attribution** | Official `@celo/attribution-tags` (`toDataSuffix`) appended to outgoing `cNGN` calldata (`celo_691a2f18554c`) | `src/celo/celo.service.ts` (`CELO_BUILDER_TAG=celo_691a2f18554c`) |
 | **ERC-8004 Agent Trust & Discovery** | Live EIP-8004 registration manifest, A2A agent card, and on-chain `IdentityRegistry` verification (`ownerOf` / `tokenURI`) | `src/celo/agent.service.ts`, `/.well-known/agent-registration.json`, `/.well-known/agent-card.json` |
 | **Ajo Circles & Automated Payouts** | Public/private circles, random or admin payout draws, `SegmentedRing` cycle tracking, atomic pot payouts, message board, and objective **Ajo Score** (`0–1000`) | `src/communities/`, `src/score.service.ts` |
 | **Security & Controls** | Email OTP registration & PIN reset, JWT auth, scrypt-hashed 6-digit PIN (`PinGuard`), 3-tier Lagos UTC+1 KYC limits (`KYC_HASH_SALT`), and configurable P2P lending (`LENDING_ENABLED=true`) | `src/auth/`, `src/pin.guard.ts`, `src/kyc/limits.ts`, `src/lending/` |
@@ -54,7 +54,7 @@ Set these environment variables on your production host before submitting or pro
 - **Database & Auth**: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET`, `KYC_HASH_SALT`, `PUBLIC_APP_URL`, `CORS_ORIGIN`
 - **NGN Payments**: `PAYSTACK_SECRET_KEY`
 - **Email & SMS OTP**: `RESEND_API_KEY`, `RESEND_FROM`, `TERMII_API_KEY`, `TERMII_SENDER_ID`
-- **Celo Mainnet (`42220`)**: `CELO_ENABLED=true`, `CELO_CHAIN_ID=42220`, `CELO_RPC_URL=https://forno.celo.org`, `CELO_CNGN_ADDRESS=0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f`, `CELO_USDC_ADDRESS=0xcebA9300f2b948710d2653dD7B07f33A8B32118C`, `CELO_MASTER_MNEMONIC`, `CELO_TREASURY_PRIVATE_KEY` (funded with CELO gas + cNGN), `CELO_BUILDER_TAG`, `CELO_ERC8004_AGENT_ID`, `CELO_AGENT_WALLET`
+- **Celo Mainnet (`42220`)**: `CELO_ENABLED=true`, `CELO_CHAIN_ID=42220`, `CELO_RPC_URL=https://forno.celo.org`, `CELO_CNGN_ADDRESS=0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f`, `CELO_USDC_ADDRESS=0xcebA9300f2b948710d2653dD7B07f33A8B32118C`, `CELO_MASTER_MNEMONIC`, `CELO_TREASURY_PRIVATE_KEY` (funded with CELO gas + cNGN), `CELO_BUILDER_TAG=celo_691a2f18554c`, `CELO_ERC8004_AGENT_ID`, `CELO_AGENT_WALLET`
 - **Feature & KYC Flags**: `LENDING_ENABLED=true`, `KYC_TEST_MODE=true` (switch to `false` with Prembly/Dojah credentials)
 
 ---

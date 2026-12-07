@@ -30,12 +30,22 @@ export class PrismaService extends PrismaClient implements OnModuleInit {
 
   async onModuleInit() {
     if (this.useInMemory) return;
+    let timer: NodeJS.Timeout | undefined;
     try {
-      await this.$connect();
+      const connectPromise = this.$connect();
+      connectPromise.catch(() => {});
+      await Promise.race([
+        connectPromise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('DB connect timeout')), 6000);
+        }),
+      ]);
     } catch {
       console.warn('[AJO ComFi] PostgreSQL unreachable — falling back to in-memory store');
       this.useInMemory = true;
       attachInMemoryDelegates(this);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 }

@@ -21,8 +21,11 @@ export class AuthService implements OnModuleInit {
     private jwt: JwtService,
   ) {}
 
-  async onModuleInit() {
-    await this.ensureDemoUser().catch(() => {});
+  onModuleInit() {
+    const t = setTimeout(() => {
+      void this.ensureDemoUser().catch(() => {});
+    }, 500);
+    t.unref();
   }
 
   async ensureDemoUser() {

@@ -24,6 +24,7 @@
     "@neon/env": "^2.1.11",
     "@neon/functions": "^0.11.0",
     "@neon/realtime": "^0.2.2",
+    "@nestjs/cli": "^11.0.0",
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.0.0",
@@ -33,6 +34,7 @@
     "@prisma/client": "^6.19.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.0.0",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -46,17 +48,13 @@
     "jose": "^6.2.18",
     "lucide-react": "^1.82.0",
     "pg": "^8.23.1",
+    "prisma": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.0",
     "vite": "^8.4.0"
-  },
-  "devDependencies": {
-    "@nestjs/cli": "^11.0.0",
-    "@types/node": "^22.0.0",
-    "prisma": "^6.0.0",
-    "typescript": "^5.7.0"
   }
 }

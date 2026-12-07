@@ -25,6 +25,44 @@ const CELO_MAINNET_USDC = '0xcebA9300f2b948710d2653dD7B07f33A8B32118C';
 const CELO_SEPOLIA_RPC = 'https://forno.celo-sepolia.celo-testnet.org';
 const CELO_SEPOLIA_CNGN = '0x25ee8dCcDcF1b028FDC68dcFa89333c51A5C5335';
 
+export const DEFAULT_CELO_BUILDER_TAG = 'celo_691a2f18554c';
+
+export function resolveCeloBuilderTag(
+  raw = process.env.CELO_BUILDER_TAG,
+): string {
+  const trimmed = (raw || '').trim();
+  return trimmed || DEFAULT_CELO_BUILDER_TAG;
+}
+
+export function getCeloAttributionSuffixHex(
+  raw = process.env.CELO_BUILDER_TAG,
+): string {
+  const tag = resolveCeloBuilderTag(raw);
+  const cleanedHex = tag.replace(/^0x/i, '');
+  if (
+    /^[0-9a-fA-F]+8021802180218021$/i.test(cleanedHex) &&
+    cleanedHex.length % 2 === 0
+  ) {
+    return cleanedHex;
+  }
+  const codes = tag
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const effectiveCodes = codes.length > 0 ? codes : [DEFAULT_CELO_BUILDER_TAG];
+  return toDataSuffix(
+    effectiveCodes.length === 1 ? effectiveCodes[0] : effectiveCodes,
+  ).replace(/^0x/i, '');
+}
+
+export function appendAttributionSuffix(
+  data: string,
+  raw = process.env.CELO_BUILDER_TAG,
+): string {
+  const suffixHex = getCeloAttributionSuffixHex(raw);
+  return `${data}${suffixHex}`;
+}
+
 @Injectable()
 export class CeloService implements OnModuleInit, OnModuleDestroy {
   private scanTimer?: NodeJS.Timeout;
@@ -57,7 +95,7 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
         process.env.CELO_USDC_ADDRESS || (mainnet ? CELO_MAINNET_USDC : ''),
       depositConfigured: Boolean(process.env.CELO_MASTER_MNEMONIC),
       withdrawConfigured: Boolean((process.env.CELO_TREASURY_PRIVATE_KEY || '').trim()),
-      attributionConfigured: Boolean((process.env.CELO_BUILDER_TAG || '').trim()),
+      attributionConfigured: Boolean(resolveCeloBuilderTag()),
       minWithdraw: 500,
       maxWithdraw: 50000,
     };
@@ -190,28 +228,12 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
       const token = new ethers.Contract(cfg.cngnAddress, ERC20_ABI, signer);
       const decimals = Number(await token.decimals());
       const value = ethers.parseUnits(amount.toFixed(Math.min(6, decimals)), decimals);
-      const rawTag = (process.env.CELO_BUILDER_TAG || '').trim();
-      let suffixHex = '';
-      if (rawTag) {
-        const cleanedHex = rawTag.replace(/^0x/i, '');
-        if (/^[0-9a-fA-F]+8021802180218021$/i.test(cleanedHex) && cleanedHex.length % 2 === 0) {
-          suffixHex = cleanedHex;
-        } else {
-          const codes = rawTag
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean);
-          suffixHex = toDataSuffix(codes.length === 1 ? codes[0] : codes).replace(/^0x/i, '');
-        }
-      }
-      let txResp: ethers.TransactionResponse;
-      if (suffixHex) {
-        const populated = await token.transfer.populateTransaction(toAddress, value);
-        populated.data = `${populated.data}${suffixHex}`;
-        txResp = await signer.sendTransaction(populated);
-      } else {
-        txResp = await token.transfer(toAddress, value);
-      }
+      const populated = await token.transfer.populateTransaction(
+        toAddress,
+        value,
+      );
+      populated.data = appendAttributionSuffix(populated.data);
+      const txResp = await signer.sendTransaction(populated);
       await this.prisma.$transaction([
         this.prisma.celoTransfer.create({
           data: {

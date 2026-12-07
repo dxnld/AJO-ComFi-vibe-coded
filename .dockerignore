@@ -3,6 +3,8 @@ client/node_modules
 dist
 client/dist
 .env
+.env.local
+.env.*.local
 .git
 .playwright-cli
 .aistudio

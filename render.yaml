@@ -10,17 +10,19 @@ services:
       - key: NODE_ENV
         value: production
       - key: LENDING_ENABLED
-        value: "true"
+        value: "false"
       - key: KYC_TEST_MODE
         value: "true"
       - key: PUBLIC_APP_URL
         value: https://ajo-comfi-vibe-coded.onrender.com
       - key: CORS_ORIGIN
-        value: https://ajo-comfi-vibe-coded.onrender.com,https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app,https://ais-dev-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app,http://localhost:3000
+        value: https://ajo-comfi-vibe-coded.onrender.com,http://localhost:3000
       - key: RESEND_FROM
         value: "AJO ComFi <onboarding@resend.dev>"
       - key: AWS_REGION
         value: us-east-2
+      - key: NEON_BRANCH
+        value: production
       - key: CELO_ENABLED
         value: "true"
       - key: CELO_CHAIN_ID
@@ -31,6 +33,8 @@ services:
         value: 0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f
       - key: CELO_USDC_ADDRESS
         value: 0xcebA9300f2b948710d2653dD7B07f33A8B32118C
+      - key: CELO_BUILDER_TAG
+        value: celo_691a2f18554c
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_UNPOOLED
@@ -41,15 +45,21 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
-      - key: CELO_BUILDER_TAG
-        value: ajo_comfi
       - key: CELO_MASTER_MNEMONIC
         sync: false
       - key: CELO_TREASURY_PRIVATE_KEY
         sync: false
+      - key: CELO_ERC8004_AGENT_ID
+        sync: false
       - key: CELO_AGENT_WALLET
         sync: false
-      - key: CELO_ERC8004_AGENT_ID
+      - key: NEON_REALTIME_SECRET
+        sync: false
+      - key: NEON_AI_GATEWAY_TOKEN
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
         sync: false
       - key: PAYSTACK_SECRET_KEY
         sync: false

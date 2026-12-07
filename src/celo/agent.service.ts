@@ -2,7 +2,7 @@ import { Controller, Get, Header, Injectable, Req } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { ethers } from 'ethers';
 import { PrismaService } from '../prisma.service';
-import { CeloService } from './celo.service';
+import { CeloService, resolveCeloBuilderTag } from './celo.service';
 import { CELO_TEXTILE_CONTRACTS, TextileService } from './textile.service';
 
 export const ERC8004_MAINNET = {
@@ -148,7 +148,7 @@ export class CeloAgentService {
       attribution: {
         standard: 'ERC-8021',
         sdk: '@celo/attribution-tags',
-        configured: Boolean((process.env.CELO_BUILDER_TAG || '').trim()),
+        configured: Boolean(resolveCeloBuilderTag()),
       },
       textileFx: {
         rate,
@@ -178,7 +178,7 @@ export class CeloAgentService {
       title: 'Corridor & circle health check',
       summary: `Quoted Textile FX on Celo (1 USDT = ₦${rate.ngnPerUsdt.toLocaleString('en-NG')}). Monitored ${activeCircles} active and ${fillingCircles} filling Ajo circles ready for cNGN settlement.`,
       ngnPerUsdt: rate.ngnPerUsdt,
-      tagged: Boolean((process.env.CELO_BUILDER_TAG || '').trim()),
+      tagged: Boolean(resolveCeloBuilderTag()),
     });
 
     return { rate, activeCircles, fillingCircles, run };
@@ -199,7 +199,7 @@ export class CeloAgentService {
         summary: `Settled ₦${potAmountNgn.toLocaleString('en-NG')} (${usdtEq} USDT equiv. at Textile FX ₦${rate.ngnPerUsdt}/USDT)${recipientUsername ? ` for @${recipientUsername}` : ''}. Eligible for tagged Celo cNGN payout.`,
         ngnPerUsdt: rate.ngnPerUsdt,
         amountNgn: potAmountNgn,
-        tagged: Boolean((process.env.CELO_BUILDER_TAG || '').trim()),
+        tagged: Boolean(resolveCeloBuilderTag()),
       });
     } catch {
       // never disrupt Ajo cycle completion
@@ -220,7 +220,7 @@ export class CeloAgentService {
       ngnPerUsdt: rate.ngnPerUsdt,
       amountNgn,
       txHash: res.txHash,
-      tagged: Boolean((process.env.CELO_BUILDER_TAG || '').trim()),
+      tagged: Boolean(resolveCeloBuilderTag()),
     });
     return { ...res, agentRun: run };
   }

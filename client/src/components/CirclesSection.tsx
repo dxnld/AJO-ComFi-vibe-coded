@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Bell,
+  Bot,
   Calendar,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -12,14 +14,19 @@ import {
   Lock,
   MessageSquare,
   MoreVertical,
+  Play,
   Plus,
   RotateCcw,
   Search,
   Send,
   Share2,
+  ShieldAlert,
+  ShieldCheck,
   Shuffle,
   SlidersHorizontal,
   Users,
+  X,
+  XCircle,
 } from 'lucide-react';
 import {
   createRealtimeClient,
@@ -27,12 +34,17 @@ import {
 } from '@neon/realtime/client';
 import { apiCall, naira, shortDate } from '../api';
 import {
+  AgentAutonomyMode,
+  AgentPayoutDestination,
+  AgentRotationStrategy,
   CircleMessage,
   CircleProgress,
   CommunityDetail,
   CommunitySummary,
   ContributionItem,
   FormerMemberItem,
+  GroupAgentPolicy,
+  GroupAgentState,
   MyPosition,
   ReviewData,
   TabName,
@@ -267,6 +279,9 @@ export const CreateCircleView: React.FC<{
   );
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PRIVATE');
   const [graceDays, setGraceDays] = useState('3');
+  const [aiAutonomyMode, setAiAutonomyMode] = useState<AgentAutonomyMode>('AUTOPILOT');
+  const [aiRotationStrategy, setAiRotationStrategy] = useState<AgentRotationStrategy>('SCORE_WEIGHTED');
+  const [aiPayoutDestination, setAiPayoutDestination] = useState<AgentPayoutDestination>('RECIPIENT_WALLET');
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -285,6 +300,11 @@ export const CreateCircleView: React.FC<{
             payoutOrder,
             visibility,
             graceDays: Number(graceDays),
+            aiPolicy: {
+              autonomyMode: aiAutonomyMode,
+              rotationStrategy: aiRotationStrategy,
+              payoutDestination: aiPayoutDestination,
+            },
           }),
         },
       );
@@ -458,9 +478,99 @@ export const CreateCircleView: React.FC<{
         <p className="text-[11px] text-[var(--c-muted)] mt-1">1 to 7 days.</p>
       </div>
 
-      <div className="surface-card rounded-2xl p-4 text-xs text-[var(--c-muted)] leading-relaxed">
-        When all members have joined, you set the payout order from the group
-        menu.
+      <div className="surface-card rounded-2xl p-4 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl surface-muted flex items-center justify-center text-[var(--c-lilac)] shrink-0">
+            <Bot className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-sm font-bold">AI Group Manager</div>
+            <p className="text-xs text-[var(--c-muted)] mt-0.5 leading-relaxed">
+              An AI agent runs group rotation and pays the pot into the recipient&apos;s account under your DOs and DON&apos;Ts.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-semibold text-[var(--c-muted)]">Autonomy mode</div>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['AUTOPILOT', 'Autopilot'],
+                ['SUPERVISED', 'Supervised (admin approves)'],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setAiAutonomyMode(val)}
+                className={`min-h-[36px] rounded-full px-4 text-xs font-semibold border ${
+                  aiAutonomyMode === val
+                    ? 'border-[var(--c-lilac)] surface-muted text-[var(--c-text)]'
+                    : 'border-[var(--c-border)] surface-card text-[var(--c-muted)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-semibold text-[var(--c-muted)]">AI rotation strategy</div>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['SCORE_WEIGHTED', 'Score-weighted'],
+                ['FAIR_RANDOM', 'Fair random'],
+                ['JOIN_ORDER', 'Join order'],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setAiRotationStrategy(val)}
+                className={`min-h-[36px] rounded-full px-4 text-xs font-semibold border ${
+                  aiRotationStrategy === val
+                    ? 'border-[var(--c-lilac)] surface-muted text-[var(--c-text)]'
+                    : 'border-[var(--c-border)] surface-card text-[var(--c-muted)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-semibold text-[var(--c-muted)]">Recipient payout destination</div>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['RECIPIENT_WALLET', 'AJO Wallet'],
+                ['RECIPIENT_BANK', 'Recipient Bank'],
+                ['CELO_CNGN', 'Celo cNGN'],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setAiPayoutDestination(val)}
+                className={`min-h-[36px] rounded-full px-4 text-xs font-semibold border ${
+                  aiPayoutDestination === val
+                    ? 'border-[var(--c-lilac)] surface-muted text-[var(--c-text)]'
+                    : 'border-[var(--c-border)] surface-card text-[var(--c-muted)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <p className="text-[11px] text-[var(--c-muted)]">
+          Full DOs and DON&apos;Ts rules can be edited anytime inside the circle&apos;s AI Manager screen.
+        </p>
       </div>
 
       <button
@@ -496,14 +606,35 @@ export const CircleDetailView: React.FC<{
   const [contributions, setContributions] = useState<ContributionItem[]>([]);
   const [messages, setMessages] = useState<CircleMessage[]>([]);
   const [former, setFormer] = useState<FormerMemberItem[]>([]);
+  const [aiState, setAiState] = useState<GroupAgentState | null>(null);
+  const [aiPolicyDraft, setAiPolicyDraft] = useState<GroupAgentPolicy | null>(null);
+  const [maxCapInput, setMaxCapInput] = useState('');
+  const [newDoRule, setNewDoRule] = useState('');
+  const [newDontRule, setNewDontRule] = useState('');
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiRunning, setAiRunning] = useState(false);
+  const [decidingId, setDecidingId] = useState<string | null>(null);
   const [msgText, setMsgText] = useState('');
   const [subView, setSubView] = useState<
-    'detail' | 'chat' | 'schedule' | 'members' | 'info' | 'admin' | 'former'
+    'detail' | 'chat' | 'schedule' | 'members' | 'info' | 'admin' | 'former' | 'ai-manager'
   >('detail');
   const [menuOpen, setMenuOpen] = useState(false);
   const [absentIds, setAbsentIds] = useState<string[]>([]);
   const [manualOrder, setManualOrder] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const syncAiDraft = (state: GroupAgentState | null) => {
+    setAiState(state);
+    if (state?.policy) {
+      setAiPolicyDraft(state.policy);
+      setMaxCapInput(
+        state.policy.maxSinglePayoutNgn !== null &&
+          state.policy.maxSinglePayoutNgn !== undefined
+          ? String(state.policy.maxSinglePayoutNgn)
+          : '',
+      );
+    }
+  };
 
   const loadAll = async () => {
     setLoading(true);
@@ -523,16 +654,20 @@ export const CircleDetailView: React.FC<{
       setMessages(msgs);
 
       if (detail.isMember || detail.isOwner) {
-        const [prog, form] = await Promise.all([
+        const [prog, form, manager] = await Promise.all([
           apiCall<CircleProgress>(`/communities/${communityId}/progress`).catch(
             () => null,
           ),
           apiCall<FormerMemberItem[]>(
             `/communities/${communityId}/former-members`,
           ).catch(() => []),
+          apiCall<GroupAgentState>(`/communities/${communityId}/ai-manager`).catch(
+            () => null,
+          ),
         ]);
         setProgress(prog);
         setFormer(form);
+        syncAiDraft(manager);
       }
       if (detail.isMember) {
         const pos = await apiCall<MyPosition>(
@@ -683,6 +818,102 @@ export const CircleDetailView: React.FC<{
     setManualOrder(next);
   };
 
+  const handleSaveAiPolicy = async () => {
+    if (!aiPolicyDraft) return;
+    setAiSaving(true);
+    try {
+      const parsedCap =
+        maxCapInput.trim() === '' ? null : Number(maxCapInput.trim());
+      if (parsedCap !== null && (!Number.isFinite(parsedCap) || parsedCap < 500)) {
+        onNotify('Max payout cap must be blank or at least ₦500', true);
+        setAiSaving(false);
+        return;
+      }
+      const nextState = await apiCall<GroupAgentState>(
+        `/communities/${communityId}/ai-manager/policy`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({
+            ...aiPolicyDraft,
+            maxSinglePayoutNgn: parsedCap,
+          }),
+        },
+      );
+      syncAiDraft(nextState);
+      onNotify('AI Manager DOs and DON\'Ts saved');
+      await Promise.all([loadAll(), onRefreshGlobal()]);
+    } catch (e: any) {
+      onNotify(e.message, true);
+    } finally {
+      setAiSaving(false);
+    }
+  };
+
+  const handleRunAiCheck = async () => {
+    setAiRunning(true);
+    try {
+      const nextState = await apiCall<GroupAgentState>(
+        `/communities/${communityId}/ai-manager/run`,
+        { method: 'POST' },
+      );
+      syncAiDraft(nextState);
+      onNotify('AI Manager check completed');
+      await Promise.all([loadAll(), onRefreshGlobal()]);
+    } catch (e: any) {
+      onNotify(e.message, true);
+    } finally {
+      setAiRunning(false);
+    }
+  };
+
+  const handleDecideAiAction = async (
+    actionId: string,
+    decision: 'APPROVE' | 'REJECT',
+  ) => {
+    setDecidingId(actionId);
+    try {
+      const nextState = await apiCall<GroupAgentState>(
+        `/communities/${communityId}/ai-manager/actions/${actionId}/decide`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ decision }),
+        },
+      );
+      syncAiDraft(nextState);
+      onNotify(
+        decision === 'APPROVE'
+          ? 'Approved and executed by AI Manager'
+          : 'Action rejected by admin',
+      );
+      await Promise.all([loadAll(), onRefreshGlobal()]);
+    } catch (e: any) {
+      onNotify(e.message, true);
+    } finally {
+      setDecidingId(null);
+    }
+  };
+
+  const addCustomRule = (kind: 'customDos' | 'customDonts') => {
+    if (!aiPolicyDraft) return;
+    const raw = kind === 'customDos' ? newDoRule.trim() : newDontRule.trim();
+    if (!raw) return;
+    const list = aiPolicyDraft[kind] || [];
+    if (!list.includes(raw) && list.length < 12) {
+      setAiPolicyDraft({ ...aiPolicyDraft, [kind]: [...list, raw] });
+    }
+    if (kind === 'customDos') setNewDoRule('');
+    else setNewDontRule('');
+  };
+
+  const removeCustomRule = (kind: 'customDos' | 'customDonts', idx: number) => {
+    if (!aiPolicyDraft) return;
+    const list = aiPolicyDraft[kind] || [];
+    setAiPolicyDraft({
+      ...aiPolicyDraft,
+      [kind]: list.filter((_, i) => i !== idx),
+    });
+  };
+
   const handleContribute = () => {
     if (!circle) return;
     const amount = Number(circle.contributionAmount);
@@ -710,9 +941,11 @@ export const CircleDetailView: React.FC<{
         );
         await Promise.all([loadAll(), onRefreshGlobal()]);
         return {
-          title: res.cycleComplete
-            ? 'Contribution & payout complete'
-            : 'Contribution paid',
+          title: res.heldByAi
+            ? 'Contribution paid · AI held payout'
+            : res.cycleComplete
+              ? 'Contribution & AI payout complete'
+              : 'Contribution paid',
           amount,
           reference: res.contribution?.id || 'CONTRIB',
           status: 'COMPLETED',
@@ -720,6 +953,12 @@ export const CircleDetailView: React.FC<{
           details: [
             { label: 'Circle', value: circle.name },
             { label: 'Cycle', value: String(res.contribution?.cycle || '') },
+            ...(res.payout?.destination
+              ? [{ label: 'Payout destination', value: res.payout.destination }]
+              : []),
+            ...(res.heldByAi && res.holdReason
+              ? [{ label: 'AI hold reason', value: res.holdReason }]
+              : []),
           ],
           back: 'circle',
         };
@@ -931,6 +1170,71 @@ export const CircleDetailView: React.FC<{
               <ChevronRight className="w-4 h-4 text-[var(--c-muted)]" />
             </div>
           </button>
+
+          {(circle.isMember || circle.isOwner) && (
+            <button
+              type="button"
+              onClick={() => setSubView('ai-manager')}
+              className="w-full text-left surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:bg-[var(--c-surface-2)]"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full surface-muted flex items-center justify-center text-[var(--c-lilac)] shrink-0">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold">AI Group Manager</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        (aiState?.policy.enabled ?? circle.aiManager?.enabled ?? true)
+                          ? 'bg-emerald-500/15 text-emerald-400'
+                          : 'bg-amber-500/15 text-amber-300'
+                      }`}
+                    >
+                      {(aiState?.policy.enabled ?? circle.aiManager?.enabled ?? true)
+                        ? (aiState?.policy.autonomyMode ?? circle.aiManager?.autonomyMode ?? 'AUTOPILOT') === 'AUTOPILOT'
+                          ? 'Autopilot'
+                          : 'Supervised'
+                        : 'Paused'}
+                    </span>
+                  </div>
+                  <div className="text-xs text-[var(--c-muted)] truncate mt-0.5">
+                    {(() => {
+                      const strat =
+                        aiState?.policy.rotationStrategy ??
+                        circle.aiManager?.rotationStrategy ??
+                        'SCORE_WEIGHTED';
+                      const dest =
+                        aiState?.policy.payoutDestination ??
+                        circle.aiManager?.payoutDestination ??
+                        'RECIPIENT_WALLET';
+                      const stratLabel =
+                        strat === 'SCORE_WEIGHTED'
+                          ? 'Score-weighted rotation'
+                          : strat === 'FAIR_RANDOM'
+                            ? 'Fair random rotation'
+                            : 'Join-order rotation';
+                      const destLabel =
+                        dest === 'RECIPIENT_BANK'
+                          ? 'Recipient Bank'
+                          : dest === 'CELO_CNGN'
+                            ? 'Celo cNGN'
+                            : 'AJO Wallet';
+                      return `${stratLabel} · ${destLabel}`;
+                    })()}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {(aiState?.pendingCount ?? circle.aiManager?.pendingCount ?? 0) > 0 && (
+                  <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-400 text-[#0a120d] text-[11px] font-bold flex items-center justify-center num">
+                    {aiState?.pendingCount ?? circle.aiManager?.pendingCount}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 text-[var(--c-muted)]" />
+              </div>
+            </button>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
             <button
@@ -1440,6 +1744,34 @@ export const CircleDetailView: React.FC<{
             </div>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setSubView('ai-manager')}
+            className="w-full text-left surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:bg-[var(--c-surface-2)]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl surface-muted flex items-center justify-center text-[var(--c-lilac)] shrink-0">
+                <Bot className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold">AI Manager & DO / DON&apos;T Rules</div>
+                <div className="text-xs text-[var(--c-muted)] truncate">
+                  {aiState?.policy.enabled === false
+                    ? 'Paused · Configure rules or resume'
+                    : `${aiState?.policy.autonomyMode === 'SUPERVISED' ? 'Supervised' : 'Autopilot'} · Manage rotation, payout rails & guardrails`}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {(aiState?.pendingCount ?? 0) > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#0a120d] text-[10px] font-bold num">
+                  {aiState?.pendingCount} pending
+                </span>
+              )}
+              <ChevronRight className="w-4 h-4 text-[var(--c-muted)]" />
+            </div>
+          </button>
+
           {circle.status === 'FILLING' ? (
             <>
               <div className="surface-card rounded-2xl p-5 space-y-4">
@@ -1776,9 +2108,577 @@ export const CircleDetailView: React.FC<{
 
           <div className="surface-card rounded-2xl p-4 text-xs text-[var(--c-muted)] leading-relaxed">
             An Ajo is archived 7 days after its last payout, and you get a
-            warning 2 days before. We keep each member's username and the Ajo
+            warning 2 days before. We keep each member&apos;s username and the Ajo
             Score they finished with, so you can invite trusted people again.
           </div>
+        </div>
+      )}
+
+      {subView === 'ai-manager' && aiPolicyDraft && (
+        <div className="space-y-5 pb-8">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={goInnerBack}
+                className="w-10 h-10 rounded-full surface-card flex items-center justify-center hover:bg-[var(--c-surface-2)] shrink-0"
+                aria-label="Back"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="font-display text-lg font-bold truncate">
+                  AI Group Manager
+                </h1>
+                <p className="text-xs text-[var(--c-muted)] truncate">
+                  {circle.name}
+                </p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full surface-card text-[11px] font-semibold text-[var(--c-lilac)] shrink-0">
+              {aiState?.isAdmin ? 'Admin governs' : 'Member view'}
+            </span>
+          </div>
+
+          <div className="wallet-hero rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Bot className="w-5 h-5 text-[var(--c-lilac)]" />
+                <span className="font-display text-base font-bold">
+                  {aiPolicyDraft.agentName || 'AJO Group Manager'}
+                </span>
+              </div>
+              {aiState?.isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAiPolicyDraft({
+                      ...aiPolicyDraft,
+                      enabled: !aiPolicyDraft.enabled,
+                    })
+                  }
+                  className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    aiPolicyDraft.enabled
+                      ? 'bg-[var(--c-lilac)] text-[#0a120d]'
+                      : 'bg-black/30 text-amber-200'
+                  }`}
+                >
+                  {aiPolicyDraft.enabled ? 'Active' : 'Paused'}
+                </button>
+              ) : (
+                <span className="px-3 py-1 rounded-full bg-black/25 text-xs font-bold">
+                  {aiPolicyDraft.enabled ? 'Active' : 'Paused'}
+                </span>
+              )}
+            </div>
+
+            <p className="text-xs text-emerald-100/85 leading-relaxed">
+              {aiPolicyDraft.autonomyMode === 'AUTOPILOT'
+                ? 'Autopilot mode: AI arranges rotation when the group fills and sends payouts directly into the recipient account unless a DON\'T guardrail blocks it.'
+                : 'Supervised mode: AI prepares rotation and collects payouts, holding each execution for group admin approval.'}
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+              <div className="rounded-xl bg-black/20 p-2.5">
+                <div className="text-emerald-100/70 text-[11px]">Rotation</div>
+                <div className="font-bold mt-0.5">
+                  {aiPolicyDraft.rotationStrategy === 'SCORE_WEIGHTED'
+                    ? 'Score-weighted'
+                    : aiPolicyDraft.rotationStrategy === 'FAIR_RANDOM'
+                      ? 'Fair random'
+                      : 'Join order'}
+                </div>
+              </div>
+              <div className="rounded-xl bg-black/20 p-2.5">
+                <div className="text-emerald-100/70 text-[11px]">Payout account</div>
+                <div className="font-bold mt-0.5">
+                  {aiPolicyDraft.payoutDestination === 'RECIPIENT_BANK'
+                    ? 'Recipient Bank'
+                    : aiPolicyDraft.payoutDestination === 'CELO_CNGN'
+                      ? 'Celo cNGN'
+                      : 'AJO Wallet'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {!aiState?.isAdmin && (
+            <div className="surface-card rounded-2xl p-4 text-xs text-[var(--c-muted)] leading-relaxed">
+              Only the group admin can change these DOs and DON&apos;Ts. All members can inspect active rules and the AI decision log below.
+            </div>
+          )}
+
+          {aiState &&
+            aiState.actions.some((a) => a.status === 'PENDING_APPROVAL') && (
+              <section className="space-y-2.5">
+                <h2 className="font-display text-sm font-bold text-amber-300 flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4" />
+                  Waiting for admin approval
+                </h2>
+                <div className="space-y-2.5">
+                  {aiState.actions
+                    .filter((a) => a.status === 'PENDING_APPROVAL')
+                    .map((a) => (
+                      <div
+                        key={a.id}
+                        className="surface-card rounded-2xl p-4 space-y-3 border border-amber-400/30"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-bold">
+                              {a.actionType === 'CYCLE_PAYOUT'
+                                ? `Cycle ${a.cycle || ''} Payout`
+                                : 'Rotation Draw Order'}
+                            </div>
+                            <div className="text-xs text-[var(--c-muted)] mt-0.5">
+                              {a.reason}
+                            </div>
+                          </div>
+                          {typeof a.amountNgn === 'number' && (
+                            <span className="num text-sm font-extrabold text-[var(--c-lilac)] shrink-0">
+                              {naira(a.amountNgn)}
+                            </span>
+                          )}
+                        </div>
+                        {a.recipientName && (
+                          <div className="text-xs text-[var(--c-muted)]">
+                            Recipient:{' '}
+                            <span className="text-[var(--c-text)] font-semibold">
+                              {a.recipientName}
+                            </span>
+                            {a.destination ? ` → ${a.destination}` : ''}
+                          </div>
+                        )}
+                        {aiState.isAdmin && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={decidingId === a.id}
+                              onClick={() =>
+                                handleDecideAiAction(a.id, 'APPROVE')
+                              }
+                              className="btn-primary flex-1 min-h-[40px] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              Approve &amp; Execute
+                            </button>
+                            <button
+                              type="button"
+                              disabled={decidingId === a.id}
+                              onClick={() =>
+                                handleDecideAiAction(a.id, 'REJECT')
+                              }
+                              className="surface-muted px-4 min-h-[40px] rounded-xl text-xs font-semibold text-rose-400 inline-flex items-center justify-center gap-1.5"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                </div>
+              </section>
+            )}
+
+          {aiState?.isAdmin && (
+            <section className="surface-card rounded-2xl p-4 space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-[var(--c-muted)]">
+                Autonomy Mode
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ['AUTOPILOT', 'Autopilot'],
+                    ['SUPERVISED', 'Supervised'],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() =>
+                      setAiPolicyDraft({ ...aiPolicyDraft, autonomyMode: mode })
+                    }
+                    className={`min-h-[40px] rounded-xl px-3 text-xs font-semibold border ${
+                      aiPolicyDraft.autonomyMode === mode
+                        ? 'border-[var(--c-lilac)] surface-muted text-[var(--c-text)]'
+                        : 'border-[var(--c-border)] surface-card text-[var(--c-muted)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="surface-card rounded-2xl p-4 space-y-4">
+            <div className="flex items-center gap-2 text-emerald-400">
+              <CheckCircle2 className="w-4 h-4" />
+              <h2 className="font-display text-sm font-bold">
+                DOs — What the AI should do
+              </h2>
+            </div>
+
+            <div className="space-y-2">
+              {(
+                [
+                  [
+                    'allowAutoDraw',
+                    'Auto-arrange rotation when all members join',
+                  ],
+                  [
+                    'allowAutoPayout',
+                    'Auto-send pot into recipient account when cycle completes',
+                  ],
+                  [
+                    'allowMemberReminders',
+                    'Post AI announcements and unpaid reminders in group chat',
+                  ],
+                  [
+                    'allowAutoRebalance',
+                    'Rebalance unpaid slots after missed grace period',
+                  ],
+                ] as const
+              ).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl surface-muted text-xs cursor-pointer"
+                >
+                  <span>{label}</span>
+                  <input
+                    type="checkbox"
+                    disabled={!aiState?.isAdmin}
+                    checked={Boolean(aiPolicyDraft[key])}
+                    onChange={(e) =>
+                      setAiPolicyDraft({
+                        ...aiPolicyDraft,
+                        [key]: e.target.checked,
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-[var(--c-muted)]">
+                Rotation strategy
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['SCORE_WEIGHTED', 'Score-weighted'],
+                    ['FAIR_RANDOM', 'Fair random'],
+                    ['JOIN_ORDER', 'Join order'],
+                  ] as const
+                ).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    disabled={!aiState?.isAdmin}
+                    onClick={() =>
+                      setAiPolicyDraft({
+                        ...aiPolicyDraft,
+                        rotationStrategy: val,
+                      })
+                    }
+                    className={`min-h-[34px] rounded-full px-3.5 text-xs font-semibold border ${
+                      aiPolicyDraft.rotationStrategy === val
+                        ? 'border-[var(--c-lilac)] surface-muted text-[var(--c-text)]'
+                        : 'border-[var(--c-border)] surface-card text-[var(--c-muted)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-[var(--c-muted)]">
+                Recipient payout account
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['RECIPIENT_WALLET', 'AJO Wallet'],
+                    ['RECIPIENT_BANK', 'Recipient Bank'],
+                    ['CELO_CNGN', 'Celo cNGN'],
+                  ] as const
+                ).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    disabled={!aiState?.isAdmin}
+                    onClick={() =>
+                      setAiPolicyDraft({
+                        ...aiPolicyDraft,
+                        payoutDestination: val,
+                      })
+                    }
+                    className={`min-h-[34px] rounded-full px-3.5 text-xs font-semibold border ${
+                      aiPolicyDraft.payoutDestination === val
+                        ? 'border-[var(--c-lilac)] surface-muted text-[var(--c-text)]'
+                        : 'border-[var(--c-border)] surface-card text-[var(--c-muted)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-semibold text-[var(--c-muted)]">
+                Custom DO instructions
+              </div>
+              <div className="space-y-1.5">
+                {aiPolicyDraft.customDos.map((rule, idx) => (
+                  <div
+                    key={`${rule}-${idx}`}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-muted text-xs"
+                  >
+                    <span>DO: {rule}</span>
+                    {aiState?.isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => removeCustomRule('customDos', idx)}
+                        className="text-[var(--c-muted)] hover:text-[var(--c-text)] p-1"
+                        aria-label={`Remove DO rule ${rule}`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {aiState?.isAdmin && (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newDoRule}
+                    onChange={(e) => setNewDoRule(e.target.value)}
+                    placeholder="Add a custom DO rule..."
+                    aria-label="New custom DO rule"
+                    className="flex-1 min-h-[40px] rounded-xl surface-muted px-3 text-xs outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addCustomRule('customDos')}
+                    className="surface-muted px-3.5 min-h-[40px] rounded-xl text-xs font-semibold hover:bg-[var(--c-surface-2)]"
+                  >
+                    Add DO
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className="surface-card rounded-2xl p-4 space-y-4">
+            <div className="flex items-center gap-2 text-rose-400">
+              <ShieldCheck className="w-4 h-4" />
+              <h2 className="font-display text-sm font-bold">
+                DON&apos;Ts — Guardrails &amp; Restrictions
+              </h2>
+            </div>
+
+            <div className="space-y-2">
+              {(
+                [
+                  [
+                    'blockPayoutIfUnpaid',
+                    'DO NOT release payout if any member has not paid this cycle',
+                  ],
+                  [
+                    'blockEarlyRelease',
+                    'DO NOT release funds before the scheduled cycle number',
+                  ],
+                  [
+                    'requireAdminReorderApproval',
+                    'DO NOT allow unapproved manual rotation changes',
+                  ],
+                ] as const
+              ).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl surface-muted text-xs cursor-pointer"
+                >
+                  <span>{label}</span>
+                  <input
+                    type="checkbox"
+                    disabled={!aiState?.isAdmin}
+                    checked={Boolean(aiPolicyDraft[key])}
+                    onChange={(e) =>
+                      setAiPolicyDraft({
+                        ...aiPolicyDraft,
+                        [key]: e.target.checked,
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="ai-min-score"
+                  className="block text-[11px] text-[var(--c-muted)] mb-1"
+                >
+                  Min recipient Ajo Score (0–1000)
+                </label>
+                <input
+                  id="ai-min-score"
+                  type="number"
+                  min={0}
+                  max={1000}
+                  disabled={!aiState?.isAdmin}
+                  value={aiPolicyDraft.minRecipientScore}
+                  onChange={(e) =>
+                    setAiPolicyDraft({
+                      ...aiPolicyDraft,
+                      minRecipientScore: Number(e.target.value || 0),
+                    })
+                  }
+                  className="w-full min-h-[42px] rounded-xl surface-muted px-3 text-xs num outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="ai-max-payout"
+                  className="block text-[11px] text-[var(--c-muted)] mb-1"
+                >
+                  Max auto-payout cap (₦, blank = no cap)
+                </label>
+                <input
+                  id="ai-max-payout"
+                  type="number"
+                  min={500}
+                  disabled={!aiState?.isAdmin}
+                  value={maxCapInput}
+                  onChange={(e) => setMaxCapInput(e.target.value)}
+                  placeholder="No cap"
+                  className="w-full min-h-[42px] rounded-xl surface-muted px-3 text-xs num outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-semibold text-[var(--c-muted)]">
+                Custom DON&apos;T restrictions
+              </div>
+              <div className="space-y-1.5">
+                {aiPolicyDraft.customDonts.map((rule, idx) => (
+                  <div
+                    key={`${rule}-${idx}`}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl surface-muted text-xs"
+                  >
+                    <span>DON&apos;T: {rule}</span>
+                    {aiState?.isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => removeCustomRule('customDonts', idx)}
+                        className="text-[var(--c-muted)] hover:text-[var(--c-text)] p-1"
+                        aria-label={`Remove DON'T rule ${rule}`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {aiState?.isAdmin && (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newDontRule}
+                    onChange={(e) => setNewDontRule(e.target.value)}
+                    placeholder="Add a custom DON'T rule..."
+                    aria-label="New custom DON'T rule"
+                    className="flex-1 min-h-[40px] rounded-xl surface-muted px-3 text-xs outline-none focus:ring-2 focus:ring-[var(--c-accent)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addCustomRule('customDonts')}
+                    className="surface-muted px-3.5 min-h-[40px] rounded-xl text-xs font-semibold hover:bg-[var(--c-surface-2)]"
+                  >
+                    Add DON&apos;T
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {aiState?.isAdmin && (
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                disabled={aiSaving}
+                onClick={handleSaveAiPolicy}
+                className="btn-primary flex-1 min-h-[46px] rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2"
+              >
+                <Check className="w-4 h-4" />
+                {aiSaving ? 'Saving rules...' : 'Save AI Rules'}
+              </button>
+              <button
+                type="button"
+                disabled={aiRunning}
+                onClick={handleRunAiCheck}
+                className="surface-card flex-1 min-h-[46px] rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[var(--c-surface-2)]"
+              >
+                <Play className="w-4 h-4 text-[var(--c-lilac)]" />
+                {aiRunning ? 'Running check...' : 'Run AI Check Now'}
+              </button>
+            </div>
+          )}
+
+          <section className="space-y-2.5">
+            <h2 className="font-display text-sm font-bold">
+              AI Decision &amp; Payout Log
+            </h2>
+            {!aiState || aiState.actions.length === 0 ? (
+              <div className="surface-card rounded-2xl p-4 text-xs text-[var(--c-muted)]">
+                No AI actions recorded yet. Actions appear automatically as members join, rotations lock, and payouts settle.
+              </div>
+            ) : (
+              <div className="surface-card rounded-2xl divide-y divide-[var(--c-border)]">
+                {aiState.actions.map((act) => (
+                  <div key={act.id} className="p-4 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold">
+                        {act.actionType.replace(/_/g, ' ')}
+                        {act.cycle ? ` · Cycle ${act.cycle}` : ''}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          act.status === 'EXECUTED'
+                            ? 'bg-emerald-500/15 text-emerald-400'
+                            : act.status === 'PENDING_APPROVAL'
+                              ? 'bg-amber-500/15 text-amber-300'
+                              : 'bg-rose-500/15 text-rose-400'
+                        }`}
+                      >
+                        {act.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--c-muted)] leading-relaxed">
+                      {act.reason}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--c-muted)]">
+                      {typeof act.amountNgn === 'number' && (
+                        <span className="num font-semibold text-[var(--c-text)]">
+                          {naira(act.amountNgn)}
+                        </span>
+                      )}
+                      {act.destination && <span>→ {act.destination}</span>}
+                      <span>{shortDate(act.createdAt)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       )}
     </div>

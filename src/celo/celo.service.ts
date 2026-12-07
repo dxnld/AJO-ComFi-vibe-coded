@@ -56,7 +56,7 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
       usdcAddress:
         process.env.CELO_USDC_ADDRESS || (mainnet ? CELO_MAINNET_USDC : ''),
       depositConfigured: Boolean(process.env.CELO_MASTER_MNEMONIC),
-      withdrawConfigured: Boolean(process.env.CELO_TREASURY_PRIVATE_KEY),
+      withdrawConfigured: Boolean((process.env.CELO_TREASURY_PRIVATE_KEY || '').trim()),
       attributionConfigured: Boolean((process.env.CELO_BUILDER_TAG || '').trim()),
       minWithdraw: 500,
       maxWithdraw: 50000,
@@ -156,7 +156,7 @@ export class CeloService implements OnModuleInit, OnModuleDestroy {
         `Celo withdrawal must be between ₦${cfg.minWithdraw.toLocaleString('en-NG')} and ₦${cfg.maxWithdraw.toLocaleString('en-NG')}`,
       );
     }
-    const treasuryKey = process.env.CELO_TREASURY_PRIVATE_KEY;
+    const treasuryKey = (process.env.CELO_TREASURY_PRIVATE_KEY || '').trim();
     if (!treasuryKey) {
       throw new BadRequestException('Celo treasury signer is not configured on the server');
     }

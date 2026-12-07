@@ -14,9 +14,9 @@ services:
       - key: KYC_TEST_MODE
         value: "true"
       - key: PUBLIC_APP_URL
-        value: https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app
+        value: https://ajo-comfi-vibe-coded.onrender.com
       - key: CORS_ORIGIN
-        value: https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app,https://ais-dev-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app,http://localhost:3000
+        value: https://ajo-comfi-vibe-coded.onrender.com,https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app,https://ais-dev-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app,http://localhost:3000
       - key: RESEND_FROM
         value: "AJO ComFi <onboarding@resend.dev>"
       - key: AWS_REGION
@@ -41,9 +41,15 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
+      - key: CELO_BUILDER_TAG
+        value: ajo_comfi
       - key: CELO_MASTER_MNEMONIC
         sync: false
       - key: CELO_TREASURY_PRIVATE_KEY
+        sync: false
+      - key: CELO_AGENT_WALLET
+        sync: false
+      - key: CELO_ERC8004_AGENT_ID
         sync: false
       - key: PAYSTACK_SECRET_KEY
         sync: false

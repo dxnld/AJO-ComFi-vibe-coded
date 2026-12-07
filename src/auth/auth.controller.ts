@@ -96,6 +96,11 @@ export class AuthController {
     return this.auth.login((d.email || d.username || '').trim(), d.pin);
   }
 
+  @Post('demo-login')
+  demoLogin() {
+    return this.auth.demoLogin();
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get('me')
   me(@Req() req: any) {

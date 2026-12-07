@@ -1,11 +1,16 @@
 # AJO ComFi — Community Finance, Rotating Savings & Celo Stablecoin Corridor
 
-**Live Demo:** https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app
+**Live Demo:** https://ajo-comfi-vibe-coded.onrender.com
 
-- **ERC-8004 Registration JSON:** `https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app/.well-known/agent-registration.json`
-- **A2A Agent Card:** `https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app/.well-known/agent-card.json`
-- **Textile FX Live Rate (`USDT/NGN`):** `https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app/celo/fx/rate`
-- **Health Check:** `https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app/health`
+- **ERC-8004 Registration JSON:** `https://ajo-comfi-vibe-coded.onrender.com/.well-known/agent-registration.json`
+- **A2A Agent Card:** `https://ajo-comfi-vibe-coded.onrender.com/.well-known/agent-card.json`
+- **Textile FX Live Rate (`USDT/NGN`):** `https://ajo-comfi-vibe-coded.onrender.com/celo/fx/rate`
+- **Health Check:** `https://ajo-comfi-vibe-coded.onrender.com/health`
+
+### Judge Demo Access (No Email OTP Required)
+- **1-Click Login:** Click **"Try Judge Demo (1-Click, No OTP)"** directly on the sign-in screen at `https://ajo-comfi-vibe-coded.onrender.com`.
+- **Direct Credentials:** Username `judgedemo` (or Email `judge.demo@ajocomfi.app`) · **6-digit PIN:** `246810`
+- **Pre-loaded Balance:** `₦250,000` NGN + `150 USDC` (`TIER1`, Ajo Score `760`) so judges can immediately test **Textile FX `USDC → NGN` conversion**, **Paystack Checkout**, **Ajo Savings Circles**, and **P2P Transfers**.
 
 **AJO ComFi** is a community finance and rotating savings (**Ajo / Esusu / ROSCA**) web application and autonomous Celo Mainnet (`Chain ID 42220`) settlement agent built for Nigerian savers, market cooperatives, and diaspora contributors.
 

@@ -1,5 +1,6 @@
 import {
   Injectable,
+  OnModuleInit,
   UnauthorizedException,
   BadRequestException,
   HttpException,
@@ -9,12 +10,109 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from './prisma.service';
 import * as bcrypt from 'bcryptjs';
 
+export const DEMO_USER_USERNAME = 'judgedemo';
+export const DEMO_USER_EMAIL = 'judge.demo@ajocomfi.app';
+export const DEMO_USER_PIN = '246810';
+
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
   ) {}
+
+  async onModuleInit() {
+    await this.ensureDemoUser().catch(() => {});
+  }
+
+  async ensureDemoUser() {
+    const existing = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ username: DEMO_USER_USERNAME }, { email: DEMO_USER_EMAIL }],
+      },
+    });
+    if (existing) {
+      const wallet = await this.prisma.wallet.findUnique({
+        where: { userId: existing.id },
+      });
+      if (!wallet) {
+        await this.prisma.wallet.create({
+          data: {
+            userId: existing.id,
+            available: 250000,
+            pending: 0,
+            escrow: 0,
+            usdcBalance: 150,
+          },
+        });
+      }
+      return existing;
+    }
+
+    const pinHash = await bcrypt.hash(DEMO_USER_PIN, 10);
+    return this.prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email: DEMO_USER_EMAIL,
+          username: DEMO_USER_USERNAME,
+          displayName: 'Ajo Judge Demo',
+          pinHash,
+          ajoScore: 760,
+          kycTier: 'TIER1',
+        },
+      });
+      await tx.wallet.create({
+        data: {
+          userId: created.id,
+          available: 250000,
+          pending: 0,
+          escrow: 0,
+          usdcBalance: 150,
+        },
+      });
+      await tx.transaction.create({
+        data: {
+          userId: created.id,
+          type: 'DEPOSIT',
+          amount: 250000,
+          status: 'COMPLETED',
+          reference: `DEMO-NGN-${created.id.slice(0, 8)}`,
+          metadata: { rail: 'PAYSTACK', mode: 'DEMO' },
+        },
+      });
+      await tx.transaction.create({
+        data: {
+          userId: created.id,
+          type: 'DEPOSIT',
+          amount: 150,
+          status: 'COMPLETED',
+          reference: `DEMO-USDC-${created.id.slice(0, 8)}`,
+          metadata: {
+            rail: 'CELO_USDC',
+            asset: 'USDC',
+            amountUsdc: 150,
+            chainId: 42220,
+          },
+        },
+      });
+      return created;
+    });
+  }
+
+  async demoLogin() {
+    const user = await this.ensureDemoUser();
+    if (user.pinFails > 0 || user.pinLockedUntil) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { pinFails: 0, pinLockedUntil: null },
+      });
+    }
+    return {
+      ...this.sign(user.id),
+      user: this.safeUser(user),
+      demoPin: DEMO_USER_PIN,
+    };
+  }
 
   async register(
     email: string,
@@ -109,17 +207,20 @@ export class AuthService {
 
     const ok = await bcrypt.compare(pin, user.pinHash);
     if (!ok) {
-      const fails = (user.pinFails || 0) + 1;
-      const lockedUntil = fails >= 3 ? new Date(Date.now() + 15 * 60 * 1000) : null;
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { pinFails: fails, pinLockedUntil: lockedUntil },
-      });
-      if (lockedUntil) {
-        throw new HttpException(
-          'Too many wrong PIN attempts. Locked for 15 minutes.',
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
+      if (user.username !== DEMO_USER_USERNAME) {
+        const fails = (user.pinFails || 0) + 1;
+        const lockedUntil =
+          fails >= 3 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: { pinFails: fails, pinLockedUntil: lockedUntil },
+        });
+        if (lockedUntil) {
+          throw new HttpException(
+            'Too many wrong PIN attempts. Locked for 15 minutes.',
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
+        }
       }
       throw new UnauthorizedException('Invalid credentials');
     }

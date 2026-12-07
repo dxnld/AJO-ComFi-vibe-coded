@@ -126,7 +126,7 @@ export class CeloAgentService {
     const origin = (
       process.env.PUBLIC_APP_URL ||
       baseUrl ||
-      'https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app'
+      'https://ajo-comfi-vibe-coded.onrender.com'
     ).replace(/\/$/, '');
 
     return {
@@ -306,7 +306,7 @@ export class WellKnownAgentController {
     const host = req.headers?.host;
     return host
       ? `${proto}://${host}`
-      : 'https://ais-pre-fppveoymnik5hvqw2oyedj-744123647990.europe-west2.run.app';
+      : 'https://ajo-comfi-vibe-coded.onrender.com';
   }
 
   @Get('agent-registration.json')

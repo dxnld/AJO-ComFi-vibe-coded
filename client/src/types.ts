@@ -22,6 +22,7 @@ export type TabName =
   | 'change-pin'
   | 'settings'
   | 'notifications'
+  | 'agents'
   | 'review'
   | 'pin'
   | 'receipt';
@@ -72,6 +73,7 @@ export interface CommunitySummary {
   startedAt: string | null;
   drawnAt: string | null;
   memberCount?: number;
+  agentCount?: number;
   contributedCount?: number;
   iContributed?: boolean;
   myPosition?: number | null;
@@ -92,8 +94,23 @@ export interface CommunityMemberInfo {
   ajoScore: number;
 }
 
+export interface CommunityAgentMemberInfo {
+  agentId: string;
+  name: string;
+  walletAddress: string;
+  agentScore: number;
+  position: number | null;
+  status: string;
+  coveredDebt: number;
+  coveredByAgentId: string | null;
+  lastPaidCycle: number;
+  joinedAt: string;
+  isAgent: true;
+}
+
 export interface CommunityDetail extends CommunitySummary {
   members: CommunityMemberInfo[];
+  agentMembers?: CommunityAgentMemberInfo[];
 }
 
 export interface FormerMemberItem {
@@ -400,4 +417,116 @@ export interface ReceiptData {
   fee?: string;
   details: { label: string; value: string }[];
   back: TabName;
+}
+
+export interface BeeAgentConfig {
+  agentsEnabled: boolean;
+  agentMode: 'simulated' | 'live';
+  lendingEnabled: boolean;
+  maxLiveTxNgn: number;
+  maxDailyNgn: number;
+  minBorrowerScore: number;
+  minReservePct: number;
+  paperTradeMaxBalancePct: number;
+  erc8021Tag: string;
+}
+
+export interface BeeAgentItem {
+  id: string;
+  name: string;
+  ownerUserId: string;
+  walletAddress: string;
+  erc8004AgentId: string | null;
+  status: 'ACTIVE' | 'PAUSED' | 'STOPPED';
+  agentScore: number;
+  simulatedBalance: number;
+  incomeBalance: number;
+  maxLoanAmount: number;
+  reservePct: number;
+  dailyCapNgn: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BeeAgentActionItem {
+  id: string;
+  agentId: string;
+  agentName: string;
+  actionType: string;
+  decision: string;
+  reason: string;
+  amount: number;
+  txHash: string | null;
+  createdAt: string;
+}
+
+export interface BeeAgentCircleMembership {
+  id: string;
+  agentId: string;
+  agentName: string;
+  communityId: string;
+  communityName: string;
+  communityStatus: string;
+  contributionAmount: number;
+  currentCycle: number;
+  position: number;
+  status: string;
+  coveredDebt: number;
+  lastPaidCycle: number;
+}
+
+export interface BeeAgentLoanItem {
+  id: string;
+  lenderType: 'AGENT' | 'HUMAN';
+  lenderId: string;
+  lenderName: string;
+  borrowerType: 'AGENT' | 'HUMAN';
+  borrowerId: string;
+  borrowerName: string;
+  principal: number;
+  interestRate: number;
+  totalRepayment: number;
+  dueAt: string;
+  repaidAt: string | null;
+  status: string;
+  decisionReason: string | null;
+  createdAt: string;
+}
+
+export interface BeeAgentScoreEvent {
+  id: string;
+  agentId: string;
+  agentName: string;
+  event: string;
+  delta: number;
+  scoreAfter: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface BeeAgentPaperPosition {
+  id: string;
+  agentId: string;
+  agentName: string;
+  side: 'LONG' | 'SHORT';
+  collateralNgn: number;
+  entryPrice: number;
+  stopLossPrice: number;
+  exitPrice: number | null;
+  pnlNgn: number;
+  status: 'OPEN' | 'CLOSED' | 'STOPPED_OUT';
+  openedAt: string;
+  closedAt: string | null;
+}
+
+export interface BeeAgentDashboard {
+  config: BeeAgentConfig;
+  fxRate: TextileRateInfo;
+  agents: BeeAgentItem[];
+  directoryAgents: BeeAgentItem[];
+  actions: BeeAgentActionItem[];
+  memberships: BeeAgentCircleMembership[];
+  loans: BeeAgentLoanItem[];
+  scoreEvents: BeeAgentScoreEvent[];
+  paperPositions: BeeAgentPaperPosition[];
 }

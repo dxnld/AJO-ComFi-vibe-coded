@@ -22,6 +22,7 @@ import {
   User,
 } from '../types';
 import { ScoreGaugeArc } from './AjoLogo';
+import { PWAInstallButton } from './PWABanners';
 
 export const AjoScoreView: React.FC<{
   user: User;
@@ -1204,6 +1205,8 @@ export const SettingsView: React.FC<{
           </p>
         </div>
       </section>
+
+      <PWAInstallButton variant="card" />
 
       <div className="pt-4 text-center space-y-2">
         <div className="text-xs text-[var(--c-muted)]">

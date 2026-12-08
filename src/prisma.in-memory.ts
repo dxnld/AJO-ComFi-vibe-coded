@@ -81,6 +81,10 @@ function matchesWhere(row: Row, where?: Row): boolean {
       if (row.txHash !== v.txHash || row.logIndex !== v.logIndex) return false;
       continue;
     }
+    if (k === 'agentId_communityId' && v && typeof v === 'object') {
+      if (row.agentId !== v.agentId || row.communityId !== v.communityId) return false;
+      continue;
+    }
     if (!matchValue(row[k], v)) return false;
   }
   return true;
@@ -164,6 +168,12 @@ export function createInMemoryPrisma(): any {
     celoAddress: [],
     celoTransfer: [],
     celoCursor: [],
+    agent: [],
+    agentAction: [],
+    agentLoan: [],
+    agentCircleMembership: [],
+    agentScoreEvent: [],
+    agentPaperPosition: [],
   };
 
   const defaultsFor = (model: string, data: Row): Row => {
@@ -232,6 +242,52 @@ export function createInMemoryPrisma(): any {
     if (model === 'lendLoan') {
       return { status: 'ACTIVE', repaidAt: null, ...base, ...data };
     }
+    if (model === 'agent') {
+      return {
+        status: 'ACTIVE',
+        agentScore: 620,
+        simulatedBalance: 0,
+        incomeBalance: 0,
+        maxLoanAmount: 25000,
+        reservePct: 20,
+        dailyCapNgn: 200000,
+        erc8004AgentId: null,
+        updatedAt: new Date(),
+        ...base,
+        ...data,
+      };
+    }
+    if (model === 'agentAction') {
+      return { amount: 0, txHash: null, metadata: null, ...base, ...data };
+    }
+    if (model === 'agentLoan') {
+      return { status: 'ACTIVE', repaidAt: null, decisionReason: null, ...base, ...data };
+    }
+    if (model === 'agentCircleMembership') {
+      return {
+        status: 'ACTIVE',
+        coveredDebt: 0,
+        coveredByAgentId: null,
+        lastPaidCycle: 0,
+        joinedAt: new Date(),
+        ...base,
+        ...data,
+      };
+    }
+    if (model === 'agentScoreEvent') {
+      return { reason: null, ...base, ...data };
+    }
+    if (model === 'agentPaperPosition') {
+      return {
+        status: 'OPEN',
+        pnlNgn: 0,
+        exitPrice: null,
+        openedAt: new Date(),
+        closedAt: null,
+        ...base,
+        ...data,
+      };
+    }
     return { ...base, ...data };
   };
 
@@ -259,6 +315,9 @@ export function createInMemoryPrisma(): any {
       }
       if (args.include.listing) {
         out.listing = db.loanListing.find((l) => l.id === row.listingId) || null;
+      }
+      if (args.include.agent) {
+        out.agent = db.agent.find((a) => a.id === row.agentId) || null;
       }
     }
     if (args?.select) {

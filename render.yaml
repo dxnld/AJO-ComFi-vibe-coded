@@ -35,6 +35,10 @@ services:
         value: 0xcebA9300f2b948710d2653dD7B07f33A8B32118C
       - key: CELO_BUILDER_TAG
         value: celo_691a2f18554c
+      - key: AGENT_MODE
+        value: simulated
+      - key: AGENTS_ENABLED
+        value: "true"
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_UNPOOLED

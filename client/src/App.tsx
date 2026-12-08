@@ -3,6 +3,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Bell,
+  Bot,
   Check,
   CircleDollarSign,
   Home,
@@ -71,6 +72,8 @@ import {
   ReviewScreen,
 } from './components/FlowScreens';
 import { SegmentedRing } from './components/AjoLogo';
+import { OfflineIndicator, PWAInstallButton } from './components/PWABanners';
+import { AgentsSection } from './components/AgentsSection';
 
 function greetingForHour(): string {
   const h = new Date().getHours();
@@ -346,7 +349,7 @@ export const App: React.FC = () => {
       {toast && (
         <div
           role="status"
-          className={`fixed top-4 right-4 z-50 max-w-sm rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-lg border ${
+          className={`fixed top-20 right-4 z-50 max-w-sm rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-lg border ${
             toast.bad
               ? 'bg-red-600 text-white border-red-500'
               : 'bg-emerald-700 text-white border-emerald-600'
@@ -357,6 +360,7 @@ export const App: React.FC = () => {
       )}
 
       <LegalModal kind={legal} onClose={() => setLegal(null)} />
+      <OfflineIndicator />
 
       {!user ? (
         <AuthView
@@ -396,6 +400,7 @@ export const App: React.FC = () => {
                     ['circles', 'Circles'],
                     ['wallet', 'Wallet'],
                     ['lending', 'Lending'],
+                    ['agents', 'Agents'],
                   ] as const
                 ).map(([id, label]) => {
                   const active =
@@ -710,6 +715,8 @@ export const App: React.FC = () => {
                     </div>
                   )}
                 </section>
+
+                <PWAInstallButton variant="card" />
               </div>
             )}
 
@@ -935,6 +942,17 @@ export const App: React.FC = () => {
               />
             )}
 
+            {tab === 'agents' && (
+              <AgentsSection
+                user={user}
+                publicCircles={publicCircles}
+                myCircles={myCircles}
+                onRefreshGlobal={() => refreshData()}
+                onReviewThenPin={reviewThenPin}
+                onNotify={notify}
+              />
+            )}
+
             {tab === 'review' && reviewFor && (
               <ReviewScreen
                 data={reviewFor}
@@ -980,7 +998,7 @@ export const App: React.FC = () => {
           </main>
 
           <nav
-            className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--c-border)] bg-[var(--c-bg)]/95 backdrop-blur-md grid grid-cols-4 h-16"
+            className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--c-border)] bg-[var(--c-bg)]/95 backdrop-blur-md grid grid-cols-5 h-16"
             aria-label="Primary navigation"
           >
             {(
@@ -989,6 +1007,7 @@ export const App: React.FC = () => {
                 ['circles', 'Circles', Target],
                 ['wallet', 'Wallet', WalletIcon],
                 ['lending', 'Lending', CircleDollarSign],
+                ['agents', 'Agents', Bot],
               ] as const
             ).map(([id, label, Icon]) => {
               const active =

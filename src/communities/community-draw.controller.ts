@@ -202,15 +202,28 @@ export class CommunityDrawController {
     if (!me && c.ownerId !== userId) {
       throw new ForbiddenException('Only members can see progress');
     }
-    const memberCount = await this.prisma.communityMember.count({
-      where: { communityId, status: 'ACTIVE' },
-    });
+    const [humanCount, agentRows] = await Promise.all([
+      this.prisma.communityMember.count({
+        where: { communityId, status: 'ACTIVE' },
+      }),
+      (this.prisma as any).agentCircleMembership
+        ?.findMany({
+          where: { communityId, status: 'ACTIVE' },
+        })
+        .catch(() => []) ?? [],
+    ]);
+    const memberCount = humanCount + agentRows.length;
     const finished = c.currentCycle > memberCount && memberCount > 0;
-    const contributedCount = finished
-      ? memberCount
+    const humanContributedCount = finished
+      ? humanCount
       : await this.prisma.contribution.count({
           where: { communityId, cycle: c.currentCycle },
         });
+    const agentContributedCount = finished
+      ? agentRows.length
+      : agentRows.filter((a: any) => Number(a.lastPaidCycle) >= c.currentCycle)
+          .length;
+    const contributedCount = humanContributedCount + agentContributedCount;
     const mine = finished
       ? true
       : !!(await this.prisma.contribution.findFirst({

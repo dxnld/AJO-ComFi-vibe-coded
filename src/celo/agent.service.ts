@@ -1,4 +1,12 @@
-import { Controller, Get, Header, Injectable, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  Injectable,
+  NotFoundException,
+  Param,
+  Req,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { ethers } from 'ethers';
 import { PrismaService } from '../prisma.service';
@@ -265,6 +273,47 @@ export class CeloAgentService {
     };
   }
 
+  async buildBeeAgentRegistrationJson(origin: string, agentId: string) {
+    const cleanId = agentId.replace(/\.json$/i, '').trim();
+    const bee = await (this.prisma as any).agent
+      ?.findUnique({ where: { id: cleanId } })
+      .catch(() => null);
+    if (!bee) {
+      throw new NotFoundException('Bee Agent registration not found');
+    }
+    const registryId = bee.erc8004AgentId || this.getAgentId();
+    return {
+      type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1',
+      name: `${bee.name} (AJO ComFi Bee Agent)`,
+      description: `Autonomous Bee Agent participating in AJO ComFi rotating savings circles, agent-human lending, and Textile FX paper trading on Celo. Agent Score: ${bee.agentScore}/1000.`,
+      image: `${origin}/assets/aistudio/IMG_20261004_143711_e1ec58e6.jpg`,
+      services: [
+        { name: 'web', endpoint: origin },
+        {
+          name: 'A2A',
+          endpoint: `${origin}/.well-known/agent-card.json`,
+          version: '0.3.0',
+        },
+        { name: 'wallet', endpoint: `eip155:42220:${bee.walletAddress}` },
+      ],
+      x402Support: false,
+      active: bee.status === 'ACTIVE',
+      supportedTrust: ['reputation'],
+      agentScore: Number(bee.agentScore),
+      status: bee.status,
+      ...(registryId && /^\d+$/.test(String(registryId))
+        ? {
+            registrations: [
+              {
+                agentId: Number(registryId),
+                agentRegistry: `eip155:42220:${ERC8004_MAINNET.identityRegistry}`,
+              },
+            ],
+          }
+        : {}),
+    };
+  }
+
   buildAgentCard(origin: string) {
     return {
       name: 'AJO ComFi Settlement & FX Agent',
@@ -313,6 +362,15 @@ export class WellKnownAgentController {
   @Header('Access-Control-Allow-Origin', '*')
   registration(@Req() req: any) {
     return this.agent.buildRegistrationJson(this.originFromReq(req));
+  }
+
+  @Get('agent-registration/:file')
+  @Header('Access-Control-Allow-Origin', '*')
+  beeRegistration(@Param('file') file: string, @Req() req: any) {
+    return this.agent.buildBeeAgentRegistrationJson(
+      this.originFromReq(req),
+      file,
+    );
   }
 
   @Get('agent-card.json')

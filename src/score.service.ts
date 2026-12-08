@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
 
-const SCORE_EVENTS: Record<string, number> = {
+export const SCORE_EVENTS: Record<string, number> = {
   ON_TIME_CONTRIBUTION: 10,
   EARLY_CONTRIBUTION: 15,
   LOAN_REPAID_ON_TIME: 20,

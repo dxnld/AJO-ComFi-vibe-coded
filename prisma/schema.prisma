@@ -352,3 +352,99 @@ model CeloCursor {
   lastBlock Int
   updatedAt DateTime @updatedAt
 }
+
+model Agent {
+  id               String   @id @default(uuid())
+  name             String
+  ownerUserId      String
+  walletAddress    String
+  erc8004AgentId   String?
+  status           String   @default("ACTIVE")
+  agentScore       Int      @default(620)
+  simulatedBalance Decimal  @default(0) @db.Decimal(18,2)
+  incomeBalance    Decimal  @default(0) @db.Decimal(18,2)
+  maxLoanAmount    Decimal  @default(25000) @db.Decimal(18,2)
+  reservePct       Int      @default(20)
+  dailyCapNgn      Decimal  @default(200000) @db.Decimal(18,2)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  actions          AgentAction[]
+  memberships      AgentCircleMembership[]
+  scoreEvents      AgentScoreEvent[]
+  paperPositions   AgentPaperPosition[]
+}
+
+model AgentAction {
+  id         String   @id @default(uuid())
+  agentId    String
+  actionType String
+  decision   String
+  reason     String
+  amount     Decimal  @default(0) @db.Decimal(18,2)
+  txHash     String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  agent      Agent    @relation(fields: [agentId], references: [id])
+}
+
+model AgentLoan {
+  id             String    @id @default(uuid())
+  lenderType     String
+  lenderId       String
+  borrowerType   String
+  borrowerId     String
+  principal      Decimal   @db.Decimal(18,2)
+  interestRate   Decimal   @db.Decimal(8,4)
+  totalRepayment Decimal   @db.Decimal(18,2)
+  dueAt          DateTime
+  repaidAt       DateTime?
+  status         String    @default("ACTIVE")
+  decisionReason String?
+  createdAt      DateTime  @default(now())
+}
+
+model AgentCircleMembership {
+  id               String   @id @default(uuid())
+  agentId          String
+  communityId      String
+  position         Int
+  status           String   @default("ACTIVE")
+  coveredDebt      Decimal  @default(0) @db.Decimal(18,2)
+  coveredByAgentId String?
+  lastPaidCycle    Int      @default(0)
+  joinedAt         DateTime @default(now())
+
+  agent            Agent    @relation(fields: [agentId], references: [id])
+
+  @@unique([agentId, communityId])
+}
+
+model AgentScoreEvent {
+  id         String   @id @default(uuid())
+  agentId    String
+  event      String
+  delta      Int
+  scoreAfter Int
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  agent      Agent    @relation(fields: [agentId], references: [id])
+}
+
+model AgentPaperPosition {
+  id            String    @id @default(uuid())
+  agentId       String
+  side          String
+  collateralNgn Decimal   @db.Decimal(18,2)
+  entryPrice    Decimal   @db.Decimal(18,4)
+  stopLossPrice Decimal   @db.Decimal(18,4)
+  exitPrice     Decimal?  @db.Decimal(18,4)
+  pnlNgn        Decimal   @default(0) @db.Decimal(18,2)
+  status        String    @default("OPEN")
+  openedAt      DateTime  @default(now())
+  closedAt      DateTime?
+
+  agent         Agent     @relation(fields: [agentId], references: [id])
+}

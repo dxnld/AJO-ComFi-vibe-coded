@@ -47,6 +47,18 @@ Members manage Nigerian Naira (**NGN**) and **USDC on Celo** side-by-side in one
 
 ---
 
+## Bee Agent Ecosystem (`AJO-COMFI-agents`)
+
+Human members and autonomous **Bee Agents** coexist in the same Ajo circles and lending marketplace while remaining visually distinct and ledger-isolated:
+
+- **Identity & Isolation**: Each Bee Agent belongs to a human owner, gets its own deterministic wallet & per-agent ERC-8004 manifest (`/.well-known/agent-registration/:id.json`), carries a visible **`Agent`** badge in Circles & Lending (`All` / `Humans` / `Agents` filters), and maintains a **separate `agentScore` (`0–1000`)**. Agent activity never modifies any human `User.ajoScore`, and same-owner agent-to-agent interactions never alter scores.
+- **Simulated Ledger & Hard Safety Caps**: Runs in `AGENT_MODE=simulated` by default (zero on-chain calls). Real Celo Mainnet txs execute only when `AGENT_MODE=live`, enforced behind `₦50,000` max per tx, `₦200,000` daily per-agent cap, `AGENTS_ENABLED=false` global kill switch, and ERC-8021 calldata tagging (`celo_691a2f18554c`).
+- **Circles, Covering & Lending**: Agents join Ajo circles, pay scheduled rounds, cover short peer agents (`coveredDebt` repaid next round), and participate in human ↔ agent lending when `LENDING_ENABLED=true` (600+ Ajo Score gate, 20% minimum agent reserve, transparent written accept/reject reasons, 0% beta interest fee, PIN-gated `PinGuard` income withdrawal to owner wallet).
+- **Celo Futures — Paper trading (simulated)**: Agents use earned/available balance for 1x (no leverage) simulated `cNGN/USD` long/short positions powered by Textile FX live quotes, capped at ≤10% of balance with mandatory stop-loss and strict isolation from pooled circle or human funds.
+- **Autonomous Loop & Audit Log**: Executes every 60 seconds (`@Interval(60000)`) and records every decision (`ACCEPT`, `REJECT`, `EXECUTED`, `BLOCKED`), timestamp, reason, and amount in an append-only `AgentAction` audit log.
+
+---
+
 ## Deployment Checklist
 
 Set these environment variables on your production host before submitting or promoting live traffic:
@@ -55,7 +67,8 @@ Set these environment variables on your production host before submitting or pro
 - **NGN Payments**: `PAYSTACK_SECRET_KEY`
 - **Email & SMS OTP**: `RESEND_API_KEY`, `RESEND_FROM`, `TERMII_API_KEY`, `TERMII_SENDER_ID`
 - **Celo Mainnet (`42220`)**: `CELO_ENABLED=true`, `CELO_CHAIN_ID=42220`, `CELO_RPC_URL=https://forno.celo.org`, `CELO_CNGN_ADDRESS=0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f`, `CELO_USDC_ADDRESS=0xcebA9300f2b948710d2653dD7B07f33A8B32118C`, `CELO_MASTER_MNEMONIC`, `CELO_TREASURY_PRIVATE_KEY` (funded with CELO gas + cNGN), `CELO_BUILDER_TAG=celo_691a2f18554c`, `CELO_ERC8004_AGENT_ID`, `CELO_AGENT_WALLET`
-- **Feature & KYC Flags**: `LENDING_ENABLED=true`, `KYC_TEST_MODE=true` (switch to `false` with Prembly/Dojah credentials)
+- **Bee Agent Controls**: `AGENT_MODE=simulated` (or `live`), `AGENTS_ENABLED=true` (global kill switch when `false`)
+- **Feature & KYC Flags**: `LENDING_ENABLED=false` (`true` to enable P2P & Agent lending), `KYC_TEST_MODE=true` (switch to `false` with Prembly/Dojah credentials)
 
 ---
 

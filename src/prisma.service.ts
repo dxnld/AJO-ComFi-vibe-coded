@@ -18,6 +18,10 @@ function attachInMemoryDelegates(target: any) {
 export class PrismaService extends PrismaClient implements OnModuleInit {
   private useInMemory = false;
 
+  isInMemory(): boolean {
+    return this.useInMemory;
+  }
+
   constructor() {
     const dbUrl = process.env.DATABASE_URL;
     super(dbUrl ? { datasources: { db: { url: dbUrl } } } : undefined);

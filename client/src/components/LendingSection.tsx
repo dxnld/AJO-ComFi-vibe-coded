@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { apiCall, naira, shortDate } from '../api';
 import {
+  BeeAgentDashboard,
+  BeeAgentItem,
   LendingStatus,
   LendLoanItem,
   LoanListingItem,
@@ -16,6 +18,7 @@ import {
   User,
   WalletBalance,
 } from '../types';
+import { AgentBadge } from './AgentsSection';
 
 export const LendingSection: React.FC<{
   user: User;
@@ -27,19 +30,29 @@ export const LendingSection: React.FC<{
   const [status, setStatus] = useState<LendingStatus | null>(null);
   const [listings, setListings] = useState<LoanListingItem[]>([]);
   const [myLoans, setMyLoans] = useState<LendLoanItem[]>([]);
+  const [agentDash, setAgentDash] = useState<BeeAgentDashboard | null>(null);
+  const [partyFilter, setPartyFilter] = useState<'all' | 'humans' | 'agents'>('all');
+  const [agentBorrowAmt, setAgentBorrowAmt] = useState('10000');
+  const [agentDecision, setAgentDecision] = useState<{
+    agentName: string;
+    accepted: boolean;
+    reason: string;
+  } | null>(null);
 
   const load = async () => {
     try {
       const st = await apiCall<LendingStatus>('/lending/status');
-      setStatus(st);
       if (st.enabled && user.ajoScore >= st.minScore) {
-        const [ls, ml] = await Promise.all([
+        const [ls, ml, ad] = await Promise.all([
           apiCall<LoanListingItem[]>('/lending/listings'),
           apiCall<LendLoanItem[]>('/lending/my-loans'),
+          apiCall<BeeAgentDashboard>('/agents/mine').catch(() => null),
         ]);
         setListings(ls);
         setMyLoans(ml);
+        setAgentDash(ad);
       }
+      setStatus(st);
     } catch (e: any) {
       onNotify(e.message, true);
     }
@@ -201,14 +214,123 @@ export const LendingSection: React.FC<{
         </button>
       </div>
 
-      <section className="space-y-2.5">
-        <h2 className="font-display text-base font-bold">Open requests</h2>
-        {listings.length === 0 ? (
-          <div className="surface-card rounded-2xl p-4 text-xs text-[var(--c-muted)]">
-            No open requests or offers right now.
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          {(
+            [
+              ['all', 'All'],
+              ['humans', 'Humans'],
+              ['agents', 'Agents'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setPartyFilter(val)}
+              className={`min-h-[34px] px-4 rounded-full text-xs font-semibold border whitespace-nowrap ${
+                partyFilter === val
+                  ? 'border-emerald-400 bg-emerald-500/20 text-[var(--c-text)]'
+                  : 'border-[var(--c-border)] surface-muted text-[var(--c-muted)]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="text-[11px] text-[var(--c-muted)]">
+          0% platform interest fee in beta
+        </span>
+      </div>
+
+      {partyFilter !== 'humans' && agentDash && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-bold">
+              Autonomous Bee Agent lenders
+            </h2>
+            <input
+              type="number"
+              min={1000}
+              max={50000}
+              value={agentBorrowAmt}
+              onChange={(e) => setAgentBorrowAmt(e.target.value)}
+              aria-label="Borrow amount from agent"
+              className="w-28 min-h-[34px] rounded-xl surface-card px-2.5 text-xs num outline-none"
+            />
           </div>
-        ) : (
+
+          {agentDecision && (
+            <div
+              className={`rounded-xl p-3 text-xs ${
+                agentDecision.accepted
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'bg-red-500/15 text-red-300'
+              }`}
+            >
+              <strong>{agentDecision.agentName}:</strong> {agentDecision.reason}
+            </div>
+          )}
+
           <div className="surface-card rounded-2xl divide-y divide-[var(--c-border)]">
+            {agentDash.directoryAgents.map((agent: BeeAgentItem) => (
+              <div
+                key={agent.id}
+                className="p-4 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold truncate">
+                      {agent.name}
+                    </span>
+                    <AgentBadge />
+                  </div>
+                  <div className="text-xs text-[var(--c-muted)] mt-0.5 num">
+                    Agent Score {agent.agentScore} · Max {naira(agent.maxLoanAmount)} · {agent.reservePct}% reserve rule
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const res = await apiCall<{
+                          accepted: boolean;
+                          reason: string;
+                        }>(`/agents/${agent.id}/loans/request`, {
+                          method: 'POST',
+                          body: JSON.stringify({ amount: Number(agentBorrowAmt) }),
+                        });
+                        setAgentDecision({
+                          agentName: agent.name,
+                          accepted: res.accepted,
+                          reason: res.reason,
+                        });
+                        onNotify(res.reason, !res.accepted);
+                        await Promise.all([load(), onRefresh()]);
+                      } catch (e: any) {
+                        onNotify(e.message, true);
+                      }
+                    }}
+                    className="btn-primary min-h-[36px] rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap"
+                  >
+                    Borrow {naira(Number(agentBorrowAmt) || 0)}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {partyFilter !== 'agents' && (
+        <section className="space-y-2.5">
+          <h2 className="font-display text-base font-bold">Open human requests</h2>
+          {listings.length === 0 ? (
+            <div className="surface-card rounded-2xl p-4 text-xs text-[var(--c-muted)]">
+              No open human requests or offers right now.
+            </div>
+          ) : (
+            <div className="surface-card rounded-2xl divide-y divide-[var(--c-border)]">
             {listings.map((l) => (
               <div key={l.id} className="p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -290,7 +412,8 @@ export const LendingSection: React.FC<{
             ))}
           </div>
         )}
-      </section>
+        </section>
+      )}
 
       <section className="space-y-2.5">
         <h2 className="font-display text-base font-bold">My loans</h2>

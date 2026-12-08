@@ -54,7 +54,14 @@ export class CommunityService {
         throw new BadRequestException('Community is not accepting members');
       }
 
-      if (c.members.length >= c.memberLimit) {
+      const agentCount =
+        (await (tx as any).agentCircleMembership
+          ?.count({ where: { communityId, status: 'ACTIVE' } })
+          .catch(() => 0)) ?? 0;
+
+      const totalExisting = c.members.length + agentCount;
+
+      if (totalExisting >= c.memberLimit) {
         throw new BadRequestException('Community is full');
       }
 
@@ -66,12 +73,12 @@ export class CommunityService {
         data: {
           communityId,
           userId,
-          position: c.members.length + 1,
+          position: totalExisting + 1,
           status: 'ACTIVE',
         },
       });
 
-      const count = c.members.length + 1;
+      const count = totalExisting + 1;
 
       if (count >= c.memberLimit) {
         await tx.community.update({
@@ -87,6 +94,25 @@ export class CommunityService {
     });
   }
 
+  private async getAgentMembershipsByCommunity(communityIds: string[]) {
+    if (!communityIds.length || !(this.prisma as any).agentCircleMembership) {
+      return new Map<string, any[]>();
+    }
+    const rows = await (this.prisma as any).agentCircleMembership
+      .findMany({
+        where: { communityId: { in: communityIds }, status: 'ACTIVE' },
+        include: { agent: true },
+      })
+      .catch(() => []);
+    const map = new Map<string, any[]>();
+    for (const row of rows) {
+      const list = map.get(row.communityId) || [];
+      list.push(row);
+      map.set(row.communityId, list);
+    }
+    return map;
+  }
+
   async findAll(q?: string) {
     const communities = await this.prisma.community.findMany({
       where: {
@@ -96,12 +122,20 @@ export class CommunityService {
       orderBy: { createdAt: 'desc' },
       include: { members: true },
     });
-    return communities.map((c: any) => ({
-      ...c,
-      contributionAmount: Number(c.contributionAmount),
-      memberCount: Array.isArray(c.members) ? c.members.length : 0,
-      members: undefined,
-    }));
+    const agentMap = await this.getAgentMembershipsByCommunity(
+      communities.map((c: any) => c.id),
+    );
+    return communities.map((c: any) => {
+      const humanCount = Array.isArray(c.members) ? c.members.length : 0;
+      const agentCount = (agentMap.get(c.id) || []).length;
+      return {
+        ...c,
+        contributionAmount: Number(c.contributionAmount),
+        memberCount: humanCount + agentCount,
+        agentCount,
+        members: undefined,
+      };
+    });
   }
 
   async findMine(userId: string) {
@@ -120,16 +154,25 @@ export class CommunityService {
       orderBy: { createdAt: 'desc' },
       include: { members: true },
     });
+    const agentMap = await this.getAgentMembershipsByCommunity(
+      all.map((c: any) => c.id),
+    );
 
     return Promise.all(
       all.map(async (c: any) => {
         const membersList: any[] = Array.isArray(c.members) ? c.members : [];
-        const activeCount = membersList.filter((m) => m.status === 'ACTIVE').length;
+        const agentList: any[] = agentMap.get(c.id) || [];
+        const activeCount =
+          membersList.filter((m) => m.status === 'ACTIVE').length +
+          agentList.length;
         const cycle = Math.min(c.currentCycle, activeCount || 1);
         const contribs = await this.prisma.contribution.findMany({
           where: { communityId: c.id, cycle },
           select: { userId: true },
         });
+        const agentPaidCount = agentList.filter(
+          (a) => Number(a.lastPaidCycle) >= cycle,
+        ).length;
         const mine = memberMap.get(c.id);
         let collectionDate: Date | null = null;
         let daysLeft: number | null = null;
@@ -144,8 +187,9 @@ export class CommunityService {
         return {
           ...c,
           contributionAmount: Number(c.contributionAmount),
-          memberCount: membersList.length,
-          contributedCount: contribs.length,
+          memberCount: membersList.length + agentList.length,
+          agentCount: agentList.length,
+          contributedCount: contribs.length + agentPaidCount,
           iContributed: contribs.some((x) => x.userId === userId),
           myPosition: c.drawnAt ? (mine?.position ?? null) : null,
           collectionDate,
@@ -185,17 +229,22 @@ export class CommunityService {
       throw new ForbiddenException('Private circle');
     }
     const userIds = membersList.map((m) => m.userId);
-    const users = userIds.length
-      ? await this.prisma.user.findMany({
-          where: { id: { in: userIds } },
-          select: { id: true, username: true, displayName: true, ajoScore: true },
-        })
-      : [];
+    const [users, agentMap] = await Promise.all([
+      userIds.length
+        ? this.prisma.user.findMany({
+            where: { id: { in: userIds } },
+            select: { id: true, username: true, displayName: true, ajoScore: true },
+          })
+        : [],
+      this.getAgentMembershipsByCommunity([communityId]),
+    ]);
+    const agentRows = agentMap.get(communityId) || [];
     const userMap = new Map(users.map((u) => [u.id, u]));
     return {
       ...c,
       contributionAmount: Number(c.contributionAmount),
-      memberCount: membersList.length,
+      memberCount: membersList.length + agentRows.length,
+      agentCount: agentRows.length,
       isMember,
       isOwner: c.ownerId === userId,
       members: membersList
@@ -209,6 +258,22 @@ export class CommunityService {
           username: userMap.get(m.userId)?.username || 'member',
           displayName: userMap.get(m.userId)?.displayName || 'Member',
           ajoScore: userMap.get(m.userId)?.ajoScore ?? 500,
+        })),
+      agentMembers: agentRows
+        .slice()
+        .sort((a, b) => a.position - b.position)
+        .map((am) => ({
+          agentId: am.agentId,
+          name: am.agent?.name || 'Bee Agent',
+          walletAddress: am.agent?.walletAddress || '',
+          agentScore: Number(am.agent?.agentScore ?? 620),
+          position: c.drawnAt ? am.position : null,
+          status: am.status,
+          coveredDebt: Number(am.coveredDebt || 0),
+          coveredByAgentId: am.coveredByAgentId || null,
+          lastPaidCycle: Number(am.lastPaidCycle || 0),
+          joinedAt: am.joinedAt,
+          isAgent: true as const,
         })),
     };
   }

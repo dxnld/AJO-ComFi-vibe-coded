@@ -2,37 +2,37 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --c-bg: #f4f7dc;
-  --c-surface: #fbfcf2;
-  --c-surface-2: #eff3d6;
-  --c-border: rgba(20, 48, 30, 0.11);
-  --c-text: #0f2217;
-  --c-muted: #52695b;
-  --c-accent: #1a7346;
-  --c-accent-hover: #145e39;
-  --c-lilac: #5b46d9;
-  --c-lilac-btn-bg: #1a7346;
+  --c-bg: #f1f5f3;
+  --c-surface: #ffffff;
+  --c-surface-2: #e6ede9;
+  --c-border: rgba(15, 23, 20, 0.11);
+  --c-text: #09110d;
+  --c-muted: #52635b;
+  --c-accent: #15803d;
+  --c-accent-hover: #116932;
+  --c-lilac: #16a34a;
+  --c-lilac-btn-bg: #15803d;
   --c-lilac-btn-ink: #ffffff;
-  --c-nav-bar: #1a7346;
-  --c-wallet-from: #135736;
-  --c-wallet-to: #0e452a;
+  --c-nav-bar: #15803d;
+  --c-wallet-from: #0f3820;
+  --c-wallet-to: #06150c;
 }
 
 .dark {
-  --c-bg: #070d09;
-  --c-surface: #0f1913;
-  --c-surface-2: #142119;
-  --c-border: rgba(255, 255, 255, 0.08);
-  --c-text: #f3f7f4;
-  --c-muted: #8ea396;
-  --c-accent: #1f7a4c;
-  --c-accent-hover: #196740;
-  --c-lilac: #c0b0ff;
-  --c-lilac-btn-bg: #c0b0ff;
-  --c-lilac-btn-ink: #0a120d;
-  --c-nav-bar: #c0b0ff;
-  --c-wallet-from: #115734;
-  --c-wallet-to: #0c4227;
+  --c-bg: #050706;
+  --c-surface: #0b100d;
+  --c-surface-2: #121a15;
+  --c-border: rgba(226, 232, 240, 0.1);
+  --c-text: #f3f6f4;
+  --c-muted: #94a39b;
+  --c-accent: #15803d;
+  --c-accent-hover: #116932;
+  --c-lilac: #4ade80;
+  --c-lilac-btn-bg: #4ade80;
+  --c-lilac-btn-ink: #04130a;
+  --c-nav-bar: #4ade80;
+  --c-wallet-from: #0f3820;
+  --c-wallet-to: #06150c;
 }
 
 html,
@@ -69,7 +69,7 @@ h4,
 .wallet-hero {
   background: linear-gradient(155deg, var(--c-wallet-from), var(--c-wallet-to));
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.18);
 }
 
 .btn-primary {

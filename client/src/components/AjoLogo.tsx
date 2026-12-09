@@ -8,7 +8,7 @@ export const AjoLogo: React.FC<{ size?: number }> = ({ size = 40 }) => (
     <img
       src="/assets/aistudio/IMG_20261004_143711_e1ec58e6.jpg"
       alt="AJO ComFi"
-      className="w-full h-full object-cover object-[50%_47%] scale-[1.72]"
+      className="w-full h-full object-cover object-[50%_47%] scale-[1.56]"
     />
   </span>
 );

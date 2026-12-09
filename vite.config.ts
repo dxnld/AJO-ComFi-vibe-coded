@@ -24,8 +24,8 @@ export default defineConfig({
         short_name: 'AJO ComFi',
         description:
           'Rotating savings circles, community lending, Celo stablecoins, and autonomous Bee Agents.',
-        theme_color: '#115734',
-        background_color: '#070d09',
+        theme_color: '#050706',
+        background_color: '#000000',
         display: 'standalone',
         start_url: '/',
         scope: '/',

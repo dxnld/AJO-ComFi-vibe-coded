@@ -18,9 +18,10 @@
       property="og:description"
       content="Trusted rotating savings circles, member wallets, and transparent payouts."
     />
-    <link rel="icon" type="image/png" href="/pwa-192x192.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta property="og:image" content="/pwa-512x512.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/ajo-icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/ajo-icon-512.png" />
+    <link rel="apple-touch-icon" href="/ajo-apple-touch-icon.png" />
+    <meta property="og:image" content="/ajo-icon-512.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -29,7 +30,20 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#070d09;color:#f3f7f4;font-family:'Plus Jakarta Sans',system-ui,sans-serif"
+      >
+        <img
+          src="/ajo-icon-512.png"
+          alt="AJO ComFi"
+          width="88"
+          height="88"
+          style="width:88px;height:88px;border-radius:9999px;display:block"
+        />
+        <span style="font-size:18px;font-weight:700;letter-spacing:-0.01em">AJO ComFi</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

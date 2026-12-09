@@ -2,11 +2,11 @@ import React from 'react';
 
 export const AjoLogo: React.FC<{ size?: number }> = ({ size = 40 }) => (
   <span
-    className="inline-flex items-center justify-center rounded-full overflow-hidden bg-[#070d09] border border-emerald-500/30 shrink-0"
+    className="inline-flex items-center justify-center rounded-full overflow-hidden bg-[#070d09] border border-emerald-500/35 shrink-0"
     style={{ width: size, height: size }}
   >
     <img
-      src="/pwa-512x512.png"
+      src="/ajo-emblem-512.png"
       alt="AJO ComFi"
       className="w-full h-full object-cover"
     />

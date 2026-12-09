@@ -45,6 +45,11 @@ async function bootstrap() {
       filePath.endsWith('sw.js') ||
       filePath.endsWith('index.html') ||
       filePath.endsWith('manifest.webmanifest') ||
+      filePath.endsWith('ajo-icon-192.png') ||
+      filePath.endsWith('ajo-icon-512.png') ||
+      filePath.endsWith('ajo-icon-maskable-512.png') ||
+      filePath.endsWith('ajo-emblem-512.png') ||
+      filePath.endsWith('ajo-apple-touch-icon.png') ||
       filePath.endsWith('pwa-192x192.png') ||
       filePath.endsWith('pwa-512x512.png') ||
       filePath.endsWith('pwa-maskable-512x512.png') ||

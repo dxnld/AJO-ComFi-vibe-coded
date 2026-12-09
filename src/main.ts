@@ -40,11 +40,26 @@ async function bootstrap() {
   const distIndex = join(clientDist, 'index.html');
   const rootIndex = join(process.cwd(), 'index.html');
 
+  const noCacheHeaders = (res: any, filePath: string) => {
+    if (
+      filePath.endsWith('sw.js') ||
+      filePath.endsWith('index.html') ||
+      filePath.endsWith('manifest.webmanifest') ||
+      filePath.endsWith('pwa-192x192.png') ||
+      filePath.endsWith('pwa-512x512.png') ||
+      filePath.endsWith('pwa-maskable-512x512.png') ||
+      filePath.endsWith('apple-touch-icon.png') ||
+      filePath.endsWith('icon.svg')
+    ) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    }
+  };
+
   if (existsSync(clientDist)) {
-    app.useStaticAssets(clientDist);
+    app.useStaticAssets(clientDist, { setHeaders: noCacheHeaders });
   }
   if (existsSync(publicDir)) {
-    app.useStaticAssets(publicDir);
+    app.useStaticAssets(publicDir, { setHeaders: noCacheHeaders });
   }
 
   const expressApp = app.getHttpAdapter().getInstance();
@@ -54,6 +69,7 @@ async function bootstrap() {
   });
 
   expressApp.get('/', (_req: any, res: any) => {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     if (existsSync(distIndex)) {
       return res.sendFile(distIndex);
     }

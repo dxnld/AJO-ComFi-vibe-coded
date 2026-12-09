@@ -2,13 +2,13 @@ import React from 'react';
 
 export const AjoLogo: React.FC<{ size?: number }> = ({ size = 40 }) => (
   <span
-    className="inline-flex items-center justify-center rounded-full overflow-hidden bg-black border border-emerald-500/30 shrink-0"
+    className="inline-flex items-center justify-center rounded-full overflow-hidden bg-[#070d09] border border-emerald-500/30 shrink-0"
     style={{ width: size, height: size }}
   >
     <img
-      src="/assets/aistudio/IMG_20261004_143711_e1ec58e6.jpg"
+      src="/pwa-512x512.png"
       alt="AJO ComFi"
-      className="w-full h-full object-cover object-[50%_47%] scale-[1.56]"
+      className="w-full h-full object-cover"
     />
   </span>
 );

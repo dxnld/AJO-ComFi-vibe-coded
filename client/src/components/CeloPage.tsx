@@ -861,11 +861,14 @@ export const UsdcReceivePanel: React.FC<{
   celoStatus: CeloStatus;
   wallet?: WalletBalance;
   onConvert?: () => void;
-}> = ({ celoStatus, wallet, onConvert }) => {
+  onRefresh?: () => Promise<void>;
+  onNotify?: (msg: string, bad?: boolean) => void;
+}> = ({ celoStatus, wallet, onConvert, onRefresh, onNotify }) => {
   const [depositAddr, setDepositAddr] = useState<string | null>(null);
   const [addrError, setAddrError] = useState<string | null>(null);
   const [usdcDeposits, setUsdcDeposits] = useState<CeloTransferItem[]>([]);
   const [copiedAddr, setCopiedAddr] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   const explorerBase = getExplorerBase(celoStatus);
 
@@ -901,6 +904,34 @@ export const UsdcReceivePanel: React.FC<{
     await navigator.clipboard.writeText(depositAddr);
     setCopiedAddr(true);
     setTimeout(() => setCopiedAddr(false), 1800);
+  };
+
+  const handleCheckDeposit = async () => {
+    setScanning(true);
+    try {
+      const res = await apiCall<{
+        scanned: boolean;
+        creditedCount: number;
+        transfers: CeloTransferItem[];
+      }>('/celo/scan', { method: 'POST' });
+      if (Array.isArray(res.transfers)) {
+        setUsdcDeposits(
+          res.transfers.filter(
+            (t) => t.direction === 'DEPOSIT' && t.asset === 'USDC',
+          ),
+        );
+      }
+      if (onRefresh) await onRefresh();
+      onNotify?.(
+        res.creditedCount > 0
+          ? `Credited ${res.creditedCount} new Celo deposit${res.creditedCount > 1 ? 's' : ''}`
+          : 'Checked latest Celo blocks — no new confirmed USDC deposits yet',
+      );
+    } catch (e: any) {
+      onNotify?.(e.message || 'Could not check Celo deposits right now', true);
+    } finally {
+      setScanning(false);
+    }
   };
 
   return (
@@ -986,6 +1017,18 @@ export const UsdcReceivePanel: React.FC<{
           <span className="text-[var(--c-muted)]">Supported network</span>
           <span className="font-semibold">{celoStatus.network} · USDC</span>
         </div>
+
+        {celoStatus.depositConfigured && (
+          <button
+            type="button"
+            disabled={scanning}
+            onClick={() => void handleCheckDeposit()}
+            className="w-full min-h-[42px] rounded-xl surface-muted border border-[var(--c-border)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[var(--c-surface-2)] disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin' : ''}`} />
+            {scanning ? 'Checking Celo blocks...' : 'Check for deposit'}
+          </button>
+        )}
       </section>
 
       {usdcDeposits.length > 0 && (
@@ -1038,7 +1081,9 @@ export const UsdcReceivePage: React.FC<{
   wallet: WalletBalance;
   onBack: () => void;
   onNavigate: (tab: TabName) => void;
-}> = ({ celoStatus, wallet, onBack, onNavigate }) => {
+  onRefresh: () => Promise<void>;
+  onNotify: (msg: string, bad?: boolean) => void;
+}> = ({ celoStatus, wallet, onBack, onNavigate, onRefresh, onNotify }) => {
   return (
     <div className="max-w-lg mx-auto space-y-5">
       <div className="flex items-center gap-3">
@@ -1067,6 +1112,8 @@ export const UsdcReceivePage: React.FC<{
           celoStatus={celoStatus}
           wallet={wallet}
           onConvert={() => onNavigate('convert-usdc')}
+          onRefresh={onRefresh}
+          onNotify={onNotify}
         />
       )}
     </div>

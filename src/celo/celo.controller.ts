@@ -108,6 +108,12 @@ export class CeloController {
     return this.celo.transfers(req.user.sub);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Post('scan')
+  scan(@Req() req: any) {
+    return this.celo.scanDepositsForUser(req.user.sub);
+  }
+
   @UseGuards(JwtAuthGuard, PinGuard)
   @Post('withdraw')
   withdraw(@Body() d: CeloWithdrawDto, @Req() req: any) {

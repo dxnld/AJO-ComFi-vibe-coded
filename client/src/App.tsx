@@ -842,6 +842,8 @@ export const App: React.FC = () => {
                 wallet={wallet}
                 onBack={goBack}
                 onNavigate={navigate}
+                onRefresh={() => refreshData()}
+                onNotify={notify}
               />
             )}
 

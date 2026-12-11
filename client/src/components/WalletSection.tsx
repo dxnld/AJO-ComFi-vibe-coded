@@ -731,6 +731,8 @@ export const FundPage: React.FC<{
           celoStatus={celoStatus}
           wallet={wallet}
           onConvert={onNavigate ? () => onNavigate('convert-usdc') : undefined}
+          onRefresh={onRefresh}
+          onNotify={onNotify}
         />
       ) : checkout ? (
         <div className="surface-card rounded-2xl p-5 space-y-4">
